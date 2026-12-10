@@ -2,6 +2,7 @@ import Resolver from '@forge/resolver';
 import { registerSetup } from './setup';
 import { registerWard } from './ward';
 import { registerIncidents } from './incidents';
+import { registerHandover } from './handover';
 
 const resolver = new Resolver();
 
@@ -14,5 +15,6 @@ resolver.define('ping', async ({ context }) => ({
 registerSetup(resolver);
 registerWard(resolver);
 registerIncidents(resolver);
+registerHandover(resolver);
 
 export const handler = resolver.getDefinitions();

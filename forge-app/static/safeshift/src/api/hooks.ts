@@ -1,7 +1,7 @@
 /** TanStack Query hooks over the typed resolver client. Components never call Jira directly. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import type { AppConfig, IncidentInput, IncidentPrefill, IncidentResult, Job, NoteDTO, ShiftBundle } from "@/shared/types"
+import type { AppConfig, HandoverDraft, PublishedHandover, ReadReceipt, IncidentInput, IncidentPrefill, IncidentResult, Job, NoteDTO, ShiftBundle } from "@/shared/types"
 import { ApiError, call } from "./client"
 
 export const qk = {
@@ -262,5 +262,45 @@ export function useCreateIncident(ward: string) {
       void qc.invalidateQueries({ queryKey: ["patterns.list"] })
       void qc.invalidateQueries({ queryKey: ["lead.dashboard"] })
     },
+  })
+}
+
+/* ---------------- handover ---------------- */
+
+
+export type PublishedDTO = PublishedHandover & { text: string }
+
+export const useHandover = (ward: string) =>
+  useQuery({
+    queryKey: ["handover.get", ward],
+    queryFn: () => call<{ published: PublishedDTO | null; draft: HandoverDraft | null }>("handover.get", { ward }),
+  })
+
+export function usePublishHandover(ward: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (jobId: string | null) => call<PublishedDTO>("handover.publish", { jobId, ward }),
+    onSuccess: (r) => {
+      qc.setQueryData(["handover.get", ward], (old: { draft: HandoverDraft | null } | undefined) => ({ draft: old?.draft ?? r.draft, published: r }))
+      void qc.invalidateQueries({ queryKey: ["handover.reads", ward] })
+    },
+    onError: toastError,
+  })
+}
+
+export const useReads = (ward: string, enabled = true) =>
+  useQuery({
+    queryKey: ["handover.reads", ward],
+    queryFn: () => call<{ receipts: ReadReceipt[]; read: number; total: number; mine: boolean }>("handover.reads", { ward }),
+    enabled,
+    refetchInterval: 30_000,
+  })
+
+export function useAckHandover(ward: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => call<{ at: string; name: string }>("handover.ack", { ward }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["handover.reads", ward] }),
+    onError: toastError,
   })
 }

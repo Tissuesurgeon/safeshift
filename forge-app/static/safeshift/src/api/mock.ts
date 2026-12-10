@@ -315,3 +315,50 @@ Object.assign(extraHandlers, {
     return { key: p.noteKey }
   },
 } satisfies Record<string, Handler>)
+
+/* ---------------- step 08: handover ---------------- */
+const mockDraft = (sections = S.handoverDoc.sections) => ({
+  id: "handover-mock",
+  ward: "Ward B",
+  shift: "night",
+  shiftDate: "2026-11-13",
+  title: S.handoverDoc.title,
+  subtitle: S.handoverDoc.subtitle,
+  meta: S.handoverDoc.meta,
+  sections,
+  source: "llm",
+  createdAt: new Date().toISOString(),
+})
+resultBuilders.handover = (progress) => {
+  const all = S.handoverDoc.sections
+  const k = progress >= 1 ? all.length : Math.floor(progress * (all.length + 1))
+  return { draft: progress >= 1 ? mockDraft() : { sections: all.slice(0, k) } }
+}
+const handoverState: { published: null | Record<string, unknown>; read: { who: string; name: string; at: string }[] } = { published: null, read: [] }
+
+Object.assign(extraHandlers, {
+  "handover.start": () => fakeJob("handover", ["Reading 16 shift notes", "Checking 11 tasks", "Looking for safety alerts", "Writing patients to watch", "Ready for your review"]),
+  "handover.get": () => ({ published: handoverState.published, draft: null }),
+  "handover.publish": () => {
+    handoverState.published = {
+      ward: "Ward B", shiftDate: "2026-11-13", url: "https://example.atlassian.net/wiki", inApp: false, pageId: "1",
+      title: "Handover · Ward B · Night · 13→14 Nov 2026", publishedAt: new Date().toISOString(), publishedBy: "me",
+      publishedByName: "Richard F.", draft: mockDraft(), version: 1, text: "Ward B handover",
+    }
+    return handoverState.published
+  },
+  "handover.ack": () => {
+    const rec = { who: "RF", name: "Richard F.", at: new Date().toISOString() }
+    if (!handoverState.read.some((r) => r.who === "RF")) handoverState.read.push(rec)
+    return rec
+  },
+  "handover.reads": () => {
+    const receipts = [
+      { who: "AD", name: "Ama D.", status: "Read 07:02", tone: "ok" },
+      { who: "YB", name: "Yaw B.", status: "Read 07:04", tone: "ok" },
+      ...handoverState.read.map((r) => ({ who: r.who, name: r.name, status: "Read 07:05", tone: "ok" })),
+      { who: "KO", name: "Kwame O.", status: "Not yet", tone: "none" },
+    ]
+    return { receipts, read: receipts.filter((r) => r.tone === "ok").length, total: receipts.length, mine: handoverState.read.length > 0 }
+  },
+} satisfies Record<string, Handler>)

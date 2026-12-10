@@ -1,14 +1,14 @@
 import { ChevronRight, CircleArrowRight, Check, Eye, FileText, Globe, ListTodo, OctagonAlert, Pencil, ShieldAlert, Siren, Sparkles } from "lucide-react"
 import { BedChip } from "@/components/common/BedChip"
 import { NurseAvatar } from "@/components/common/NurseAvatar"
+import { useBundle } from "@/api/useBundle"
 import { SevBadge } from "@/components/common/SevBadge"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
-import { handoverDoc } from "@/data/sample"
-import type { DocRow, HandoverSection, WatchCard } from "@/data/types"
+import type { DocRow, HandoverSection, WatchCard } from "@/shared/types"
 import { cn } from "@/lib/utils"
 
-const SECTION_ICONS = { siren: Siren, eye: Eye, "list-todo": ListTodo, "shield-alert": ShieldAlert }
+const SECTION_ICONS = { siren: Siren, eye: Eye, "list-todo": ListTodo, "shield-alert": ShieldAlert, text: Check }
 
 function Caret({ sm }: { sm?: boolean }) {
   return <span className={cn("ss-caret", sm && "sm")} aria-hidden />
@@ -54,9 +54,12 @@ function WatchCardView({ c, writing, chars }: { c: WatchCard; writing?: boolean;
 }
 
 function Section({ s, p, live }: { s: HandoverSection; p: number; live: boolean }) {
-  const Icon = SECTION_ICONS[s.icon]
+  const Icon = SECTION_ICONS[s.kind === "text" ? "text" : s.icon]
   let inner: React.ReactNode = null
-  if (s.kind === "alert") {
+  if (s.kind === "text") {
+    const n = Math.round(s.body.length * p)
+    inner = <p className="text-[14.5px] leading-relaxed text-text-2">{p >= 1 ? s.body : <>{s.body.slice(0, n)}<Caret /></>}</p>
+  } else if (s.kind === "alert") {
     const full = `${s.lead} ${s.body}`
     const n = Math.round(full.length * p)
     inner = (
@@ -104,17 +107,37 @@ function Section({ s, p, live }: { s: HandoverSection; p: number; live: boolean 
   )
 }
 
-/** The Confluence page the agent writes. progress 0..1 controls how much has streamed in. */
-export function HandoverDoc({ progress, state }: { progress: number; state: "writing" | "ready" | "published" }) {
-  const secs = handoverDoc.sections
-  const done = progress * secs.length
+export interface DocModel {
+  title: string
+  subtitle: string
+  meta: string
+  sections: HandoverSection[]
+  source?: "llm" | "template"
+}
+
+/**
+ * The Confluence page the agent writes. `shown` = how many sections are revealed (fractional = streaming the next one);
+ * `more` = further sections are still coming (render a skeleton after the last one).
+ */
+export function HandoverDoc({ doc, shown, more, state, reviewer, crumb }: {
+  doc: DocModel
+  shown: number
+  more: boolean
+  state: "writing" | "ready" | "published"
+  reviewer?: string
+  crumb?: string
+}) {
+  const { data } = useBundle()
+  const secs = doc.sections
+  const me = data?.me
+  const agent = doc.source !== "template"
   return (
     <Card className="gap-0 py-0">
       <div className="flex items-center gap-2 border-b px-5 py-3 text-[12.5px] text-muted-foreground">
         <span className="grid size-[18px] place-items-center rounded bg-[#1868DB] text-white"><FileText className="size-3" strokeWidth={2.6} /></span>
-        <span className="flex items-center gap-1.5">
-          Ward B Space <ChevronRight className="size-3.5" /> Handovers <ChevronRight className="size-3.5" />
-          <b className="font-semibold text-foreground">14 Nov · Night → Day</b>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate">Confluence</span> <ChevronRight className="size-3.5 flex-none" /> <span className="truncate">SafeShift handovers</span> <ChevronRight className="size-3.5 flex-none" />
+          <b className="truncate font-semibold text-foreground">{crumb ?? `${doc.title} · ${doc.subtitle}`}</b>
         </span>
         <span className="ml-auto">
           {state === "writing" && <Badge variant="neutral"><Pencil />Draft</Badge>}
@@ -124,23 +147,26 @@ export function HandoverDoc({ progress, state }: { progress: number; state: "wri
       </div>
       <article className="min-h-[640px] px-12 pt-9 pb-12">
         <h1 className="my-2 text-[30px] leading-tight font-bold tracking-[-0.045em]">
-          {handoverDoc.title} <span className="font-medium text-muted-foreground">· {handoverDoc.subtitle}</span>
+          {doc.title} <span className="font-medium text-muted-foreground">· {doc.subtitle}</span>
         </h1>
         <div className="mb-6 flex flex-wrap items-center gap-3 text-[13px] text-muted-foreground">
-          <Badge variant="agent"><Sparkles />Written by SafeShift agent</Badge>
-          <span>{handoverDoc.meta}</span>
-          <span>From 16 notes, 11 tasks, 2 incidents</span>
-          <NurseAvatar id="RF" size="sm" />
-          <span>Checked by Richard F.</span>
+          {agent ? <Badge variant="agent"><Sparkles />Written by SafeShift agent</Badge> : <Badge variant="neutral">Built from your notes</Badge>}
+          <span>{doc.meta}</span>
+          {me && <NurseAvatar id={me.initials} size="sm" />}
+          <span>{state === "published" ? `Checked by ${reviewer ?? me?.name ?? "the nurse"}` : `To be checked by ${me?.name ?? "you"}`}</span>
         </div>
         {secs.map((s, i) =>
-          done >= i + 1 ? (
+          shown >= i + 1 ? (
             <Section key={i} s={s} p={1} live={false} />
-          ) : done > i ? (
-            <Section key={i} s={s} p={done - i} live={state === "writing"} />
+          ) : shown > i ? (
+            <Section key={i} s={s} p={shown - i} live={state === "writing"} />
           ) : (
             <Skeleton key={i} />
           ),
+        )}
+        {more && <Skeleton />}
+        {!more && secs.length === 0 && state !== "writing" && (
+          <p className="mt-8 text-[14px] text-text-2">Quiet shift: no patients to watch, open tasks or incidents.</p>
         )}
       </article>
     </Card>

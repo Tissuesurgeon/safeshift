@@ -3,7 +3,9 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { publishHandover } from "@/lib/actions"
+import { toast } from "sonner"
+import { useHandover, useJob, usePublishHandover } from "@/api/hooks"
+import { openUrl } from "@/lib/nav"
 import { useBundle } from "@/api/useBundle"
 import { cn } from "@/lib/utils"
 import { flow, NURSE_STEPS, useFlow, type LeadRange } from "@/store/flow"
@@ -80,9 +82,7 @@ function NurseStepper() {
           </Button>
         )}
         {route === "handover" && (
-          <Button variant="brand" size="lg" onClick={publishHandover}>
-            <Send /> Publish to Confluence
-          </Button>
+          <PublishButton />
         )}
         {route === "published" && (
           <Button variant="soft" size="lg" onClick={() => flow.go("overview")}>
@@ -153,5 +153,35 @@ function LeadBar() {
         ))}
       </ToggleGroup>
     </>
+  )
+}
+
+/** Human in the loop: publishing only happens here, when the nurse presses it. */
+function PublishButton() {
+  const { ward } = useBundle()
+  const jobId = useFlow((s) => s.handoverJobId)
+  const job = useJob(jobId, 800)
+  const saved = useHandover(ward)
+  const pub = usePublishHandover(ward)
+  const ready = jobId ? job.data?.status === "done" : !!saved.data?.draft
+  return (
+    <Button
+      variant="brand"
+      size="lg"
+      disabled={!ready || pub.isPending}
+      onClick={() =>
+        pub.mutate(jobId, {
+          onSuccess: (r) => {
+            flow.go("published")
+            toast.success(r.inApp ? "Handover saved" : "Handover published", {
+              description: `${r.ward} · Day team notified`,
+              ...(r.url ? { action: { label: "Open", onClick: () => void openUrl(r.url!) } } : {}),
+            })
+          },
+        })
+      }
+    >
+      {pub.isPending ? <span className="ss-spinner size-4 rounded-full" /> : <Send />} {pub.isPending ? "Publishing…" : "Publish handover"}
+    </Button>
   )
 }

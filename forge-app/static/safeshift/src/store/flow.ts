@@ -39,6 +39,8 @@ export interface FlowState {
   genFreeze: number | null
   /** bumps when the user presses "Start again" so the stream restarts */
   genRun: number
+  /** the handover job currently shown on the handover screen */
+  handoverJobId: string | null
   acknowledged: boolean
   approvedPatterns: string[]
   dismissedPatterns: string[]
@@ -86,6 +88,7 @@ let state: FlowState = {
   panelOpen: false,
   genFreeze: null,
   genRun: 0,
+  handoverJobId: null,
   acknowledged: false,
   approvedPatterns: [],
   dismissedPatterns: [],
@@ -148,7 +151,8 @@ export const flow = {
   setCmd: (open: boolean, withAnswer = false) =>
     set({ cmdOpen: open, cmdWithAnswer: withAnswer, cmdSession: open && !state.cmdOpen ? state.cmdSession + 1 : state.cmdSession }),
   setPanel: (open: boolean) => set({ panelOpen: open }),
-  restartHandover: () => set({ genFreeze: null, genRun: state.genRun + 1 }),
+  restartHandover: () => set({ genFreeze: null, genRun: state.genRun + 1, handoverJobId: null }),
+  setHandoverJob: (id: string | null) => set({ handoverJobId: id }),
   acknowledge: () => set({ acknowledged: true }),
   approvePattern: (id: string) => set({ approvedPatterns: [...state.approvedPatterns, id] }),
   dismissPattern: (id: string) => set({ dismissedPatterns: [...state.dismissedPatterns, id] }),

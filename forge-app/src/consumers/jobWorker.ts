@@ -2,12 +2,14 @@
 import type { AsyncEvent } from '@forge/events';
 import { updateJob, type JobBody } from '../lib/queue';
 import { runSeed, runUnseed } from '../services/seed';
+import { runHandoverJob } from '../services/handover';
 
 type Handler = (body: JobBody) => Promise<unknown>;
 
 const handlers: Partial<Record<JobBody['type'], Handler>> = {
   seed: (b) => runSeed(b.jobId),
   unseed: (b) => runUnseed(b.jobId),
+  handover: (b) => runHandoverJob(b as { jobId: string; ward?: string; shiftDate?: string }),
 };
 
 export function registerJob(type: JobBody['type'], h: Handler) {

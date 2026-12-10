@@ -103,6 +103,9 @@ permissions:
     - read:servicedesk-request
     - write:servicedesk-request
     - read:space:confluence
+    - read:page:confluence
+    - write:page:confluence
+    - write:comment:confluence
   content:
     styles:
       - "unsafe-inline"

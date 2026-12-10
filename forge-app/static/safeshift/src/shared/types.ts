@@ -103,6 +103,8 @@ export interface AppConfig {
   timezone: string;
   staff: StaffMember[];
   seededAt?: string;
+  /** https://<site>.atlassian.net, read from serverInfo at setup */
+  siteUrl?: string;
 }
 
 export type JobType = 'seed' | 'unseed' | 'handover' | 'patternScan';
