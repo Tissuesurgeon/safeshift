@@ -4,7 +4,7 @@
  */
 import * as S from "@/data/sample"
 import type {
-  AppConfig, Job, KpiDTO, NoteDTO, PatientDTO, Result, SafetyAlertDTO, ShiftBundle, TaskDTO,
+  AppConfig, Job, Pattern, KpiDTO, NoteDTO, PatientDTO, Result, SafetyAlertDTO, ShiftBundle, TaskDTO,
 } from "@/shared/types"
 
 type Handler = (p: Record<string, unknown>) => unknown | Promise<unknown>
@@ -371,4 +371,34 @@ Object.assign(extraHandlers, {
     sources: [{ key: "WARD-11", title: "Note · 02:14" }, { key: "SUP-142", title: "Incident" }],
     source: "llm",
   }),
+} satisfies Record<string, Handler>)
+
+/* ---------------- step 10: patterns ---------------- */
+const mockPatterns = S.patterns.map((p, i) => ({
+  id: `p${i}:ward-b:night`, type: "fall", wards: ["Ward B"], shift: "night", severity: p.severity, status: p.status, title: p.title, detail: p.detail,
+  alertText: "Night staff: offer toileting rounds at 01:00 and 03:00 for falls-risk patients; check bed rails and call bells at handover.",
+  count: p.count, c30: p.count + 1, unit: "in 14 days", baseline: 1, bars: p.bars, days: Array(14).fill(0), incidentKeys: [],
+  firstSeen: new Date().toISOString(), lastSeen: new Date().toISOString(),
+  approvedByName: p.status === "in-handovers" ? "Ama D." : undefined, approvedOn: p.status === "in-handovers" ? new Date(Date.now() - 2 * 86400000).toISOString() : undefined,
+  watchingSince: p.status === "watching" ? new Date(Date.now() - 5 * 86400000).toISOString() : undefined,
+})) as unknown as Pattern[]
+const setPattern = (id: unknown, patch: Partial<Pattern>) => {
+  const p = mockPatterns.find((x) => x.id === id)
+  if (p) Object.assign(p, { prevStatus: p.status }, patch)
+  return p
+}
+resultBuilders.patternScan = () => ({ candidates: mockPatterns.length, changed: 0 })
+Object.assign(extraHandlers, {
+  "patterns.list": () => ({ patterns: mockPatterns, isSafetyLead: true }),
+  "patterns.approve": (p: Record<string, unknown>) => ({
+    pattern: setPattern(p.id, { status: "in-handovers", alertText: String(p.alertText), approvedByName: "Richard F.", approvedOn: new Date().toISOString() }),
+    from: "07:00",
+  }),
+  "patterns.dismiss": (p: Record<string, unknown>) => setPattern(p.id, { status: "dismissed" }),
+  "patterns.watch": (p: Record<string, unknown>) => setPattern(p.id, { status: "watching", watchingSince: new Date().toISOString() }),
+  "patterns.undo": (p: Record<string, unknown>) => {
+    const x = mockPatterns.find((y) => y.id === p.id)
+    return setPattern(p.id, { status: x?.prevStatus && x.prevStatus !== x.status ? x.prevStatus : "needs-review" })
+  },
+  "patterns.scanNow": () => fakeJob("patternScan", ["Reading incidents", "Looking for patterns"]),
 } satisfies Record<string, Handler>)

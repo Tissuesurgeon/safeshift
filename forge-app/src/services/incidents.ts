@@ -20,6 +20,7 @@ import { flagFromRules } from './detect';
 import { readNote } from './notes';
 import { TYPE_LABEL } from './seedData';
 import { listPatterns } from './alerts';
+import { startJob } from '../lib/queue';
 
 export const KIND_TO_TYPE: Record<FlagKind, IncidentType> = { fall: 'fall', med: 'med', near: 'near' };
 
@@ -246,6 +247,9 @@ export async function create(raw: Partial<IncidentInput>, deps: CreateDeps = rea
   const summary = `${TYPE_LABEL[incidentType]} · ${p.ward} · Bed ${p.bed} · ${p.shift}`;
   const description = describe(input, { harm, ward: p.ward, bed: p.bed ?? '' });
   const labels = ['safeshift', 'ss-incident', wardLabel(p.ward), `shift-${p.shift}`, ...(p.sample ? ['ss-sample'] : []), ...(anonymous ? ['ss-anonymous'] : [])];
+  const matching = (await listPatterns().catch(() => [])).find(
+    (x) => x.status === 'in-handovers' && x.type === incidentType && x.shift === p.shift && x.wards.includes(p.ward),
+  );
   const occurredAt = shiftTimeToDate(p.shiftDate, p.shift, eventTime(like.description ?? '', p.time ?? '00:00', p.flag?.kind), config.timezone).toISOString();
   const incProps: SsProps = {
     v: 1,
@@ -255,7 +259,7 @@ export async function create(raw: Partial<IncidentInput>, deps: CreateDeps = rea
     shiftDate: p.shiftDate,
     bed: p.bed,
     initials: p.initials,
-    incident: { type: incidentType, harm, noteKey, occurredAt, anonymous, label: typeLabel, bed: p.bed },
+    incident: { type: incidentType, harm, noteKey, occurredAt, anonymous, label: typeLabel, bed: p.bed, ...(matching ? { patternId: matching.id } : {}) },
     ...(p.sample ? { sample: true } : {}),
   };
 
@@ -328,11 +332,8 @@ export async function create(raw: Partial<IncidentInput>, deps: CreateDeps = rea
 
 export const issueUrl = (config: AppConfig, key: string) => `${config.siteUrl ?? ''}/browse/${key}`;
 
-/** Hook for pattern scan (wired in patterns service). */
-let afterIncident: () => Promise<void> = async () => undefined;
-export function onIncidentCreated(fn: () => Promise<void>) {
-  afterIncident = fn;
-}
+/** Re-scan patterns 10 s after an incident so the demo loop feels instant. */
+const afterIncident = () => startJob('patternScan', ['Reading incidents', 'Looking for patterns'], {}, 10).then(() => undefined);
 
 export async function dismiss(input: { noteKey?: unknown; reason?: unknown }): Promise<{ key: string }> {
   const noteKey = validKey(input.noteKey);

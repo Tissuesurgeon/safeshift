@@ -51,6 +51,10 @@ modules:
         - path: incident.occurredAt
           type: date
           searchAlias: ssOccurredAt
+  scheduledTrigger:
+    - key: pattern-scan-hourly
+      function: pattern-scan
+      interval: hour
   trigger:
     - key: note-created
       function: on-note-event
@@ -282,6 +286,9 @@ modules:
           required: false
           description: "needs-review | in-handovers | watching"
   function:
+    - key: pattern-scan
+      handler: index.patternScan
+      timeoutSeconds: 300
     - key: act-get-shift-notes
       handler: index.actGetShiftNotes
     - key: act-review-shift-notes

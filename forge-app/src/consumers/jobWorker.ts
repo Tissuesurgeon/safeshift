@@ -3,12 +3,19 @@ import type { AsyncEvent } from '@forge/events';
 import { updateJob, type JobBody } from '../lib/queue';
 import { runSeed, runUnseed } from '../services/seed';
 import { runHandoverJob } from '../services/handover';
+import { scanPatterns } from '../services/patterns';
+import { updateJob as setJob } from '../lib/queue';
 
 type Handler = (body: JobBody) => Promise<unknown>;
 
 const handlers: Partial<Record<JobBody['type'], Handler>> = {
   seed: (b) => runSeed(b.jobId),
   unseed: (b) => runUnseed(b.jobId),
+  patternScan: async (b) => {
+    if (b.jobId) await setJob(b.jobId, { status: 'running', progress: 0.3, steps: [{ label: 'Reading incidents', state: 'done' }, { label: 'Looking for patterns', state: 'active' }] });
+    const r = await scanPatterns();
+    if (b.jobId) await setJob(b.jobId, { status: 'done', progress: 1, steps: [{ label: 'Reading incidents', state: 'done' }, { label: 'Looking for patterns', state: 'done' }], result: r ?? { skipped: true } });
+  },
   handover: (b) => runHandoverJob(b as { jobId: string; ward?: string; shiftDate?: string }),
 };
 

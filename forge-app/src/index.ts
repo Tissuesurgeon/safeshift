@@ -5,3 +5,4 @@ export {
   actGetShiftNotes, actReviewShiftNotes, actGetPatientSummary, actCreateIncident, actDraftHandover,
   actPublishHandover, actGetHandover, actGetWardSafetyTrends, actListSafetyPatterns,
 } from './actions';
+export { patternScan } from './services/patterns';

@@ -1,7 +1,7 @@
 /** TanStack Query hooks over the typed resolver client. Components never call Jira directly. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import type { AppConfig, AskAnswer, HandoverDraft, PublishedHandover, ReadReceipt, IncidentInput, IncidentPrefill, IncidentResult, Job, NoteDTO, ShiftBundle } from "@/shared/types"
+import type { AppConfig, AskAnswer, Pattern, HandoverDraft, PublishedHandover, ReadReceipt, IncidentInput, IncidentPrefill, IncidentResult, Job, NoteDTO, ShiftBundle } from "@/shared/types"
 import { ApiError, call } from "./client"
 
 export const qk = {
@@ -309,3 +309,37 @@ export function useAckHandover(ward: string) {
 
 export const useAsk = (ward: string) =>
   useMutation({ mutationFn: (question: string) => call<AskAnswer>("ask", { question, ward }) })
+
+/* ---------------- patterns ---------------- */
+
+export const usePatterns = () =>
+  useQuery({
+    queryKey: ["patterns.list"],
+    queryFn: () => call<{ patterns: Pattern[]; isSafetyLead: boolean }>("patterns.list", {}),
+    refetchInterval: 30_000,
+  })
+
+function invalidatePatterns(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: ["patterns.list"] })
+  void qc.invalidateQueries({ queryKey: ["ward.bundle"] })
+  void qc.invalidateQueries({ queryKey: ["lead.dashboard"] })
+}
+
+export function useApprovePattern() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: { id: string; alertText: string; wards: string[]; days: 7 | 14 }) =>
+      call<{ pattern: Pattern; from: string }>("patterns.approve", p as unknown as Record<string, unknown>),
+    onSuccess: () => invalidatePatterns(qc),
+    onError: toastError,
+  })
+}
+
+export function usePatternAction(kind: "dismiss" | "watch" | "undo") {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => call<Pattern>(`patterns.${kind}`, { id }),
+    onSuccess: () => invalidatePatterns(qc),
+    onError: toastError,
+  })
+}

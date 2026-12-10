@@ -3,6 +3,7 @@ import { registerSetup } from './setup';
 import { registerWard } from './ward';
 import { registerIncidents } from './incidents';
 import { registerHandover } from './handover';
+import { registerPatterns } from './patterns';
 
 const resolver = new Resolver();
 
@@ -16,5 +17,6 @@ registerSetup(resolver);
 registerWard(resolver);
 registerIncidents(resolver);
 registerHandover(resolver);
+registerPatterns(resolver);
 
 export const handler = resolver.getDefinitions();

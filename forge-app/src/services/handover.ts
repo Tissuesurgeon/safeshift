@@ -151,7 +151,7 @@ export async function buildDraft(
 
   const alerts = await alertsFor(config, { ward: ward.name, shift }).catch(() => []);
   for (const a of alerts) {
-    sections.push({ kind: 'alert', title: 'Safety alert', icon: 'siren', lead: `${a.headline} ${a.rest}.`, body: a.body });
+    sections.push({ kind: 'alert', title: 'Safety alert', icon: 'siren', lead: `${a.headline} ${a.rest}.`, body: `${a.body}${a.approvedBy ? ` (Approved by ${a.approvedBy}, safety lead.)` : ''}` });
   }
   await onProgress(3, sections);
 
