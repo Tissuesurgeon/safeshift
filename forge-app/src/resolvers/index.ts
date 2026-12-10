@@ -4,6 +4,7 @@ import { registerWard } from './ward';
 import { registerIncidents } from './incidents';
 import { registerHandover } from './handover';
 import { registerPatterns } from './patterns';
+import { registerLead } from './lead';
 
 const resolver = new Resolver();
 
@@ -18,5 +19,6 @@ registerWard(resolver);
 registerIncidents(resolver);
 registerHandover(resolver);
 registerPatterns(resolver);
+registerLead(resolver);
 
 export const handler = resolver.getDefinitions();

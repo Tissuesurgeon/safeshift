@@ -402,3 +402,15 @@ Object.assign(extraHandlers, {
   },
   "patterns.scanNow": () => fakeJob("patternScan", ["Reading incidents", "Looking for patterns"]),
 } satisfies Record<string, Handler>)
+
+/* ---------------- step 11: lead dashboard ---------------- */
+Object.assign(extraHandlers, {
+  "lead.dashboard": (p: Record<string, unknown>) => {
+    const range = String(p.range ?? "8w")
+    const weekly = range === "8w" ? S.weeklyIncidents : range === "30d" ? S.weeklyIncidents.slice(-5) : S.weeklyIncidents.slice(-1)
+    return { range, kpis: S.leadKpis, weekly, heat: S.heatGrid, total: 69, computedAt: new Date().toISOString() }
+  },
+  "lead.learning": () => ({ ...S.learningSummary, source: "llm", generatedAt: new Date().toISOString() }),
+  "lead.shareLearning": () => ({ markdown: `# ${S.learningSummary.title}`, url: null }),
+  "trends.exportCsv": () => ({ filename: "safeshift-incidents.csv", csv: "key,occurredAt,ward,shift,type,harm,sample\nSUP-1,2026-11-12T01:40:00Z,Ward B,night,fall,low,yes", rows: 1 }),
+} satisfies Record<string, Handler>)

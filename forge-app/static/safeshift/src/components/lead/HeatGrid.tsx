@@ -1,6 +1,8 @@
 import { Card } from "@/components/ui/card"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { heatGrid } from "@/data/sample"
+import { ErrorCard, Skeleton } from "@/components/common/States"
+import { useLeadDashboard } from "@/api/hooks"
+import { useFlow } from "@/store/flow"
 import { cn } from "@/lib/utils"
 
 function cellBg(v: number) {
@@ -12,14 +14,20 @@ function cellBg(v: number) {
   return "var(--sev-critical)"
 }
 
-/** Ward × time-of-day heat grid (last 30 days). Numbers are always printed, not colour-only. */
+const RANGE_LABEL = { "7d": "Last 7 days", "30d": "Last 30 days", "8w": "Last 8 weeks" } as const
+
+/** Ward × time-of-day heat grid over the selected range. Numbers are always printed, not colour-only. */
 export function HeatGrid() {
-  const { rows, cols, values } = heatGrid
+  const range = useFlow((s) => s.leadRange)
+  const q = useLeadDashboard(range)
+  if (q.isPending) return <Card className="p-6"><Skeleton h={260} /></Card>
+  if (q.error) return <Card className="p-6"><ErrorCard error={q.error} onRetry={() => void q.refetch()} /></Card>
+  const { rows, cols, values } = q.data.heat
   return (
     <Card className="gap-0 py-0">
       <div className="flex items-center gap-3 px-6 pt-5">
         <h3 className="text-[15px] font-semibold tracking-[-0.02em]">Where and when</h3>
-        <span className="text-[13px] text-muted-foreground">Last 30 days</span>
+        <span className="text-[13px] text-muted-foreground">{RANGE_LABEL[range]}</span>
       </div>
       <div className="grid grid-cols-[76px_repeat(6,1fr)] items-center gap-1.5 px-6 pt-5 pb-6">
         <span />

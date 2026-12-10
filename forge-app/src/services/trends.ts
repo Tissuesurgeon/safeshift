@@ -65,3 +65,52 @@ export async function getWardSafetyTrends(input: { ward?: unknown; days?: unknow
     sample: rows.some((r) => r.sample),
   };
 }
+
+/* ---------------- safety lead dashboard ---------------- */
+
+import type { LeadDashboard, LeadRange } from '../shared/types';
+import { keys as kvKeys, store as kv } from '../lib/kvs';
+import { listPatterns } from './alerts';
+import { buckets, buildLeadKpis, heatGrid, inRange, rangeDays } from './trendMath';
+
+const RANGES: LeadRange[] = ['7d', '30d', '8w'];
+const CACHE_MS = 2 * 60 * 1000;
+
+export async function getLeadDashboard(input: { range?: unknown; fresh?: boolean }): Promise<LeadDashboard> {
+  const range = RANGES.includes(input.range as LeadRange) ? (input.range as LeadRange) : '8w';
+  const cacheKey = kvKeys.cache(`lead:${range}`);
+  if (!input.fresh) {
+    const hit = await kv.get<LeadDashboard>(cacheKey);
+    if (hit && Date.now() - new Date(hit.computedAt).getTime() < CACHE_MS) return hit;
+  }
+  const config = await requireConfig();
+  const now = nowFor(config);
+  const [rows, patterns] = await Promise.all([loadIncidents({}), listPatterns()]);
+  const sel = inRange(rows, now, rangeDays(range));
+  const dash: LeadDashboard = {
+    range,
+    kpis: buildLeadKpis({ rows, now, patterns }),
+    weekly: buckets(sel, range, now, config.timezone),
+    heat: heatGrid(sel, config.wards.map((w) => w.name), config.timezone),
+    total: sel.length,
+    computedAt: new Date().toISOString(),
+  };
+  await kv.set(cacheKey, dash);
+  return dash;
+}
+
+const csvCell = (v: unknown) => {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** CSV without free text: key, occurredAt, ward, shift, type, harm, sample. */
+export async function exportCsv(input: { range?: unknown }): Promise<{ filename: string; csv: string; rows: number }> {
+  const range = RANGES.includes(input.range as LeadRange) ? (input.range as LeadRange) : '8w';
+  const config = await requireConfig();
+  const now = nowFor(config);
+  const rows = inRange(await loadIncidents({}), now, rangeDays(range));
+  const lines = [['key', 'occurredAt', 'ward', 'shift', 'type', 'harm', 'sample'].join(',')];
+  for (const r of rows) lines.push([r.key, r.occurredAt, r.ward, r.shift, r.type, r.harm, r.sample ? 'yes' : 'no'].map(csvCell).join(','));
+  return { filename: `safeshift-incidents-${range}-${now.toISOString().slice(0, 10)}.csv`, csv: lines.join('\n'), rows: rows.length };
+}

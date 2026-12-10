@@ -38,10 +38,11 @@ const SUGGESTIONS = ["Who should the day team watch first?", "Why are we getting
 
 function CommandBody() {
   const withAnswer = useFlow((s) => s.cmdWithAnswer)
+  const prompt = useFlow((s) => s.cmdPrompt) ?? SUGGESTIONS[0]
   const { ward } = useBundle()
   const ask = useAsk(ward)
   const rovo = useQuery({ queryKey: ["rovo.enabled"], queryFn: rovoEnabled, staleTime: Infinity })
-  const [q, setQ] = useState(withAnswer ? SUGGESTIONS[0] : "")
+  const [q, setQ] = useState(withAnswer ? prompt : "")
   const [asked, setAsked] = useState<string | null>(null)
   const run = (fn: () => void) => { flow.setCmd(false); setTimeout(fn, 60) }
   const doAsk = (text: string) => {
@@ -50,7 +51,7 @@ function CommandBody() {
     ask.mutate(text)
   }
   useEffect(() => {
-    if (withAnswer) doAsk(SUGGESTIONS[0])
+    if (withAnswer) doAsk(prompt)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const showAnswer = asked != null && asked === q

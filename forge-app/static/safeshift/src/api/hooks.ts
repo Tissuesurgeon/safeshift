@@ -1,7 +1,7 @@
 /** TanStack Query hooks over the typed resolver client. Components never call Jira directly. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import type { AppConfig, AskAnswer, Pattern, HandoverDraft, PublishedHandover, ReadReceipt, IncidentInput, IncidentPrefill, IncidentResult, Job, NoteDTO, ShiftBundle } from "@/shared/types"
+import type { AppConfig, AskAnswer, LeadDashboard, LeadRange, LearningSummaryDTO, Pattern, HandoverDraft, PublishedHandover, ReadReceipt, IncidentInput, IncidentPrefill, IncidentResult, Job, NoteDTO, ShiftBundle } from "@/shared/types"
 import { ApiError, call } from "./client"
 
 export const qk = {
@@ -343,3 +343,26 @@ export function usePatternAction(kind: "dismiss" | "watch" | "undo") {
     onError: toastError,
   })
 }
+
+/* ---------------- safety lead dashboard ---------------- */
+
+export const useLeadDashboard = (range: LeadRange) =>
+  useQuery({ queryKey: ["lead.dashboard", range], queryFn: () => call<LeadDashboard>("lead.dashboard", { range }), staleTime: 60_000 })
+
+export const useLearning = () =>
+  useQuery({ queryKey: ["lead.learning"], queryFn: () => call<LearningSummaryDTO>("lead.learning", {}), staleTime: 10 * 60_000 })
+
+export function useRegenerateLearning() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => call<LearningSummaryDTO>("lead.learning", { regenerate: true }),
+    onSuccess: (d) => qc.setQueryData(["lead.learning"], d),
+    onError: toastError,
+  })
+}
+
+export const useShareLearning = () =>
+  useMutation({ mutationFn: () => call<{ markdown: string; url: string | null }>("lead.shareLearning", {}), onError: toastError })
+
+export const useExportCsv = () =>
+  useMutation({ mutationFn: (range: LeadRange) => call<{ filename: string; csv: string; rows: number }>("trends.exportCsv", { range }), onError: toastError })

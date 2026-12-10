@@ -32,6 +32,8 @@ export interface FlowState {
   ward: string
   cmdOpen: boolean
   cmdWithAnswer: boolean
+  /** question to ask when the bar opens with an answer */
+  cmdPrompt: string | null
   /** bumps every time the command bar opens (resets its query) */
   cmdSession: number
   panelOpen: boolean
@@ -84,6 +86,7 @@ let state: FlowState = {
   sheetNoteId: null,
   cmdOpen: false,
   cmdWithAnswer: false,
+  cmdPrompt: null,
   cmdSession: 0,
   panelOpen: false,
   genFreeze: null,
@@ -148,8 +151,8 @@ export const flow = {
     }
     set({ ward })
   },
-  setCmd: (open: boolean, withAnswer = false) =>
-    set({ cmdOpen: open, cmdWithAnswer: withAnswer, cmdSession: open && !state.cmdOpen ? state.cmdSession + 1 : state.cmdSession }),
+  setCmd: (open: boolean, withAnswer = false, prompt: string | null = null) =>
+    set({ cmdOpen: open, cmdWithAnswer: withAnswer, cmdPrompt: prompt, cmdSession: open && !state.cmdOpen ? state.cmdSession + 1 : state.cmdSession }),
   setPanel: (open: boolean) => set({ panelOpen: open }),
   restartHandover: () => set({ genFreeze: null, genRun: state.genRun + 1, handoverJobId: null }),
   setHandoverJob: (id: string | null) => set({ handoverJobId: id }),
