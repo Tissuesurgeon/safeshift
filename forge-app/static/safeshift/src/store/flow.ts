@@ -5,11 +5,11 @@
  *
  * Deep links used for demos / screenshots:
  *   #overview  #notes  #handover  #published  #lead
- *   ?sheet=1        open the incident sheet for note 1
+ *   ?sheet=WARD-3   open the incident sheet for note WARD-3
  *   ?cmd=1|empty    open the Ask SafeShift command bar (with / without the sample answer)
  *   ?panel=1        open the floating agent chat panel
  *   ?gen=0.36       freeze the handover stream at 36%
- *   ?reported=1,2   mark notes as already reported
+ *   ?reported=WARD-1,WARD-2   mark notes as already reported (display only)
  *   ?theme=light    switch theme
  */
 import { useSyncExternalStore } from "react"
@@ -25,9 +25,11 @@ const ROUTES: Route[] = ["overview", "notes", "handover", "published", "lead"]
 
 export interface FlowState {
   route: Route
-  reported: number[]
-  dismissed: number[]
-  sheetNoteId: number | null
+  reported: string[]
+  dismissed: string[]
+  sheetNoteId: string | null
+  /** selected ward (name) */
+  ward: string
   cmdOpen: boolean
   cmdWithAnswer: boolean
   /** bumps every time the command bar opens (resets its query) */
@@ -52,7 +54,7 @@ function parseHash(): Partial<FlowState> & { route: Route } {
   const route = (ROUTES as string[]).includes(path) ? (path as Route) : "overview"
   const out: Partial<FlowState> & { route: Route } = {
     route,
-    sheetNoteId: q.get("sheet") ? Number(q.get("sheet")) : null,
+    sheetNoteId: q.get("sheet") ? String(q.get("sheet")) : null,
     cmdOpen: q.has("cmd"),
     cmdWithAnswer: q.has("cmd") && q.get("cmd") !== "empty",
     panelOpen: q.has("panel"),
@@ -60,11 +62,21 @@ function parseHash(): Partial<FlowState> & { route: Route } {
   }
   const t = q.get("theme")
   if (t === "light" || t === "dark") out.themeRequest = t
-  if (q.get("reported")) out.reported = q.get("reported")!.split(",").map(Number)
+  if (q.get("reported")) out.reported = q.get("reported")!.split(",").filter(Boolean)
   return out
 }
 
+const WARD_KEY = "safeshift-ward"
+function readWard(): string {
+  try {
+    return localStorage.getItem(WARD_KEY) || ""
+  } catch {
+    return ""
+  }
+}
+
 let state: FlowState = {
+  ward: readWard(),
   reported: [],
   dismissed: [],
   sheetNoteId: null,
@@ -120,11 +132,19 @@ export const flow = {
     const i = NURSE_STEPS.findIndex((s) => s.route === state.route)
     if (i > -1 && i < NURSE_STEPS.length - 1) flow.go(NURSE_STEPS[i + 1].route)
   },
-  openSheet: (noteId: number) => set({ sheetNoteId: noteId }),
+  openSheet: (noteId: string) => set({ sheetNoteId: noteId }),
   closeSheet: () => set({ sheetNoteId: null }),
-  report: (noteId: number) => set({ reported: Array.from(new Set([...state.reported, noteId])), sheetNoteId: null }),
-  dismiss: (noteId: number) => set({ dismissed: Array.from(new Set([...state.dismissed, noteId])) }),
-  undoDismiss: (noteId: number) => set({ dismissed: state.dismissed.filter((d) => d !== noteId) }),
+  report: (noteId: string) => set({ reported: Array.from(new Set([...state.reported, noteId])), sheetNoteId: null }),
+  dismiss: (noteId: string) => set({ dismissed: Array.from(new Set([...state.dismissed, noteId])) }),
+  undoDismiss: (noteId: string) => set({ dismissed: state.dismissed.filter((d) => d !== noteId) }),
+  setWard: (ward: string) => {
+    try {
+      localStorage.setItem(WARD_KEY, ward)
+    } catch {
+      /* blocked storage is fine */
+    }
+    set({ ward })
+  },
   setCmd: (open: boolean, withAnswer = false) =>
     set({ cmdOpen: open, cmdWithAnswer: withAnswer, cmdSession: open && !state.cmdOpen ? state.cmdSession + 1 : state.cmdSession }),
   setPanel: (open: boolean) => set({ panelOpen: open }),

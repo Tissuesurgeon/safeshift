@@ -73,7 +73,7 @@ function CommandBody() {
                 <div>Write handover<div className="text-[12.5px] text-muted-foreground">Turn tonight's notes into a Confluence page</div></div>
                 <CommandShortcut><Kbd className="border border-line-strong bg-s2 font-mono">H</Kbd></CommandShortcut>
               </CommandItem>
-              <CommandItem value="Report an incident" onSelect={() => run(() => { flow.go("notes"); setTimeout(() => flow.openSheet(1), 120) })} className={itemCls}>
+              <CommandItem value="Report an incident" onSelect={() => run(() => flow.go("notes"))} className={itemCls}>
                 <Ic><Zap /></Ic>
                 <div>Report an incident<div className="text-[12.5px] text-muted-foreground">Fall, medicine error or near miss</div></div>
                 <CommandShortcut><Kbd className="border border-line-strong bg-s2 font-mono">I</Kbd></CommandShortcut>

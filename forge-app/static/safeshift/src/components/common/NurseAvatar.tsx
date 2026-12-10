@@ -1,12 +1,11 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { nurses } from "@/data/sample"
-import type { NurseId } from "@/data/types"
+import { useBundle } from "@/api/useBundle"
 import { cn } from "@/lib/utils"
 
 /** Staff avatar (initials on a per-person gradient). Staff only — patients never get avatars. */
-export function NurseAvatar({ id, size = "default", me, className, tooltip = true }: { id: NurseId; size?: "sm" | "default" | "lg"; me?: boolean; className?: string; tooltip?: boolean }) {
-  const n = nurses[id]
+export function NurseAvatar({ id, size = "default", me, className, tooltip = true }: { id: string; size?: "sm" | "default" | "lg"; me?: boolean; className?: string; tooltip?: boolean }) {
+  const n = useStaff(id)
   const av = (
     <Avatar
       size={size}
@@ -27,4 +26,12 @@ export function NurseAvatar({ id, size = "default", me, className, tooltip = tru
       <TooltipContent>{n.name} · {n.role}</TooltipContent>
     </Tooltip>
   )
+}
+
+const hueOf = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)
+
+/** Staff member by initials (from the bundle's staff map); unknown staff get a stable generated hue. */
+export function useStaff(id: string) {
+  const { data } = useBundle()
+  return data?.staff?.[id] ?? { id, name: id, role: "Staff", hue: hueOf(id) }
 }

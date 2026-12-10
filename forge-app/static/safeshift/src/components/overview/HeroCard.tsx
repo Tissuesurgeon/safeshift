@@ -5,15 +5,19 @@ import { Eyebrow } from "@/components/common/Eyebrow"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Kbd } from "@/components/ui/kbd"
-import { me, shift } from "@/data/sample"
-import { flagsLeft } from "@/lib/actions"
-import { flow, useFlow } from "@/store/flow"
+import { useBundle } from "@/api/useBundle"
+import { flow } from "@/store/flow"
 
 /** Greeting, countdown to handover, readiness ring and the two main actions. */
 export function HeroCard() {
-  const reported = useFlow((s) => s.reported)
-  const dismissed = useFlow((s) => s.dismissed)
-  const left = flagsLeft(reported, dismissed)
+  const { data } = useBundle()
+  if (!data) return null
+  const shift = data.header
+  const me = data.me
+  const left = shift.flagsLeft
+  const hh = String(Math.floor(shift.minutesLeft / 60)).padStart(2, "0")
+  const mm = String(shift.minutesLeft % 60).padStart(2, "0")
+  const greet = greeting(shift.now)
 
   return (
     <Card className="ss-hero-wash ss-fade-up gap-6 p-8">
@@ -21,17 +25,17 @@ export function HeroCard() {
         <div>
           <Eyebrow>{shift.shift} · {shift.dates}</Eyebrow>
           <h1 className="mt-3 text-[40px] leading-[1.05] font-bold tracking-[-0.045em]">
-            Morning, {me.first}.
+            {greet}, {me.first}.
             <br />
             <span className="ss-grad-text">Handover in {shift.minutesLeft} minutes.</span>
           </h1>
           <p className="mt-3 max-w-[46ch] text-[15px] text-text-2">
-            {shift.totalPatients} patients on {shift.ward}. {shift.watchCount} need close watching, and {left} notes may need an incident report before you hand over.
+            {shift.totalPatients} patients on {shift.ward}. {shift.watchCount} need close watching, and {left} {left === 1 ? "note" : "notes"} may need an incident report before you hand over.
           </p>
         </div>
         <div className="flex-none text-right">
           <div className="font-mono text-[44px] leading-none font-medium tracking-[-0.06em]">
-            00<span className="text-muted-foreground">:</span>{shift.minutesLeft}
+            {hh}<span className="text-muted-foreground">:</span>{mm}
           </div>
           <div className="mt-2 text-xs text-muted-foreground">until {shift.handoverAt} handover</div>
         </div>
@@ -40,7 +44,7 @@ export function HeroCard() {
       <div className="relative flex items-center gap-6 rounded-xl border bg-s2 p-5">
         <ReadinessRing pct={shift.readinessPct} />
         <div className="grid flex-1 grid-cols-3 gap-4">
-          <Stat icon={<NotebookPen />} label="Notes reviewed" value={shift.notesReviewedBase + reported.length} of={`/${shift.notesTotal}`} />
+          <Stat icon={<NotebookPen />} label="Notes reviewed" value={shift.notesReviewed} of={`/${shift.notesTotal}`} />
           <Stat icon={<Flag />} label="Possible incidents" value={left} of=" to check" danger={left > 0} />
           <Stat icon={<ListChecks />} label="Tasks done" value={shift.tasksDone} of={`/${shift.tasksTotal}`} />
         </div>
@@ -48,7 +52,7 @@ export function HeroCard() {
 
       <div className="relative flex items-center gap-3">
         <Button variant="brand" size="xl" onClick={() => flow.go("notes")}>
-          <ScanSearch /> Review {left} flagged notes
+          <ScanSearch /> {left ? `Review ${left} flagged ${left === 1 ? "note" : "notes"}` : "Review notes"}
         </Button>
         <Button variant="soft" size="xl" onClick={() => flow.go("handover")}>
           <Sparkles /> Write handover
@@ -101,4 +105,11 @@ function ReadinessRing({ pct }: { pct: number }) {
       </span>
     </div>
   )
+}
+
+function greeting(now: string) {
+  const h = Number(now.split(":")[0])
+  if (h >= 5 && h < 12) return "Morning"
+  if (h >= 12 && h < 18) return "Afternoon"
+  return "Evening"
 }

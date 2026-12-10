@@ -3,7 +3,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { flagsLeft, publishHandover } from "@/lib/actions"
+import { publishHandover } from "@/lib/actions"
+import { useBundle } from "@/api/useBundle"
 import { cn } from "@/lib/utils"
 import { flow, NURSE_STEPS, useFlow, type LeadRange } from "@/store/flow"
 
@@ -19,16 +20,15 @@ export function FlowBar() {
 
 function NurseStepper() {
   const route = useFlow((s) => s.route)
-  const reported = useFlow((s) => s.reported)
-  const dismissed = useFlow((s) => s.dismissed)
-  const left = flagsLeft(reported, dismissed)
+  const { data } = useBundle()
+  const left = data?.header.flagsLeft ?? 0
   const idx = NURSE_STEPS.findIndex((s) => s.route === route)
 
   return (
     <>
       <div className="flex items-center gap-2 text-xs font-medium whitespace-nowrap text-muted-foreground">
         <Repeat2 className="size-4" />
-        Shift change · <b className="font-mono font-medium text-foreground">07:00</b>
+        Shift change · <b className="font-mono font-medium text-foreground">{data?.header.handoverAt ?? "07:00"}</b>
       </div>
       <ol className="flex min-w-0 flex-1 items-center gap-2">
         {NURSE_STEPS.map((s, i) => {

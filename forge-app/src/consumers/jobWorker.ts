@@ -1,0 +1,34 @@
+/** Async events consumer for long work (seed, unseed, handover, pattern scan). Runs as app, up to 600 s. */
+import type { AsyncEvent } from '@forge/events';
+import { updateJob, type JobBody } from '../lib/queue';
+import { runSeed, runUnseed } from '../services/seed';
+
+type Handler = (body: JobBody) => Promise<unknown>;
+
+const handlers: Partial<Record<JobBody['type'], Handler>> = {
+  seed: (b) => runSeed(b.jobId),
+  unseed: (b) => runUnseed(b.jobId),
+};
+
+export function registerJob(type: JobBody['type'], h: Handler) {
+  handlers[type] = h;
+}
+
+export async function jobWorker(event: AsyncEvent) {
+  const body = event.body as unknown as JobBody;
+  const h = handlers[body?.type];
+  if (!h) {
+    console.warn(`[safeshift] unknown job type ${String(body?.type)}`);
+    return;
+  }
+  const t0 = Date.now();
+  try {
+    await h(body);
+    console.log(`[safeshift] job ${body.type} ${body.jobId} done in ${Date.now() - t0} ms`);
+  } catch (e) {
+    console.error(`[safeshift] job ${body.type} ${body.jobId} failed`, e instanceof Error ? e.message : String(e));
+    if (body.jobId) {
+      await updateJob(body.jobId, { status: 'error', error: 'The job failed. Try again in a moment.' }).catch(() => undefined);
+    }
+  }
+}

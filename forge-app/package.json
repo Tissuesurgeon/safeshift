@@ -5,17 +5,22 @@
   "license": "MIT",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build:ui": "pnpm --dir static/safeshift build",
+    "build:ui": "npm run sync:types && pnpm --dir static/safeshift build",
     "deploy": "npm run build:ui && forge deploy",
-    "lint": "forge lint"
+    "lint": "forge lint",
+    "sync:types": "node scripts/sync-types.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",
+    "@forge/events": "^3.0.12",
     "@forge/kvs": "^2.1.4",
+    "@forge/llm": "^1.1.1",
     "@forge/resolver": "^2.0.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

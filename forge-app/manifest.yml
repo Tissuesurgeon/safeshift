@@ -12,9 +12,72 @@ modules:
       resolver:
         function: resolver
       title: SafeShift setup
+  consumer:
+    - key: jobs-consumer
+      queue: safeshift-jobs
+      function: job-worker
+  jira:entityProperty:
+    - key: safeshift-props
+      entityType: issue
+      propertyKey: safeshift
+      values:
+        - path: kind
+          type: string
+          searchAlias: ssKind
+        - path: ward
+          type: string
+          searchAlias: ssWard
+        - path: shift
+          type: string
+          searchAlias: ssShift
+        - path: shiftDate
+          type: date
+          searchAlias: ssShiftDate
+        - path: bed
+          type: string
+          searchAlias: ssBed
+        - path: risk
+          type: string
+          searchAlias: ssRisk
+        - path: flag.status
+          type: string
+          searchAlias: ssFlagStatus
+        - path: flag.kind
+          type: string
+          searchAlias: ssFlagKind
+        - path: incident.type
+          type: string
+          searchAlias: ssIncidentType
+        - path: incident.occurredAt
+          type: date
+          searchAlias: ssOccurredAt
+  trigger:
+    - key: note-created
+      function: on-note-event
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+  llm:
+    - key: safeshift-llm
+      model:
+        - claude
+  jira:issuePanel:
+    - key: safeshift-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      title: SafeShift
+      icon: resource:main;favicon.svg
   function:
+    - key: on-note-event
+      handler: index.onNoteEvent
     - key: resolver
       handler: index.handler
+    - key: job-worker
+      handler: index.jobWorker
+      timeoutSeconds: 600
 resources:
   - key: main
     path: static/safeshift/dist
@@ -34,6 +97,12 @@ app:
 permissions:
   scopes:
     - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:servicedesk-request
+    - write:servicedesk-request
+    - read:space:confluence
   content:
     styles:
       - "unsafe-inline"

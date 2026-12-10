@@ -4,24 +4,27 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
-import { notes, shift } from "@/data/sample"
-import { flagsLeft } from "@/lib/actions"
+import { useBundle } from "@/api/useBundle"
 import { cn } from "@/lib/utils"
-import { flow, useFlow } from "@/store/flow"
+import { flow } from "@/store/flow"
 
 export function ReadinessChecklist() {
-  const reported = useFlow((s) => s.reported)
-  const dismissed = useFlow((s) => s.dismissed)
-  const left = flagsLeft(reported, dismissed)
+  const { data } = useBundle()
+  const shift = data?.header
+  const notes = data?.notes ?? []
+  const left = shift?.flagsLeft ?? 0
   const totalFlags = notes.filter((n) => n.flag).length
-  const reviewed = Math.min(shift.notesTotal, shift.notesReviewedBase + reported.length + dismissed.length)
-  const pct = Math.round((reviewed / shift.notesTotal) * 100)
+  const overdue = (data?.tasks ?? []).filter((t) => t.state === "overdue").length
+  const pct = shift?.readinessPct ?? 0
+  const done = (shift?.notesReviewed ?? 0) + (shift?.tasksDone ?? 0)
+  const total = (shift?.notesTotal ?? 0) + (shift?.tasksTotal ?? 0)
+  const alert = data?.alerts[0]
 
   const rows = [
-    { ok: true, icon: Check, label: "All notes read by agent", value: "16" },
+    { ok: true, icon: Check, label: "All notes read by agent", value: String(notes.length) },
     { ok: left === 0, icon: left ? Flag : Check, label: "Possible incidents checked", value: `${totalFlags - left}/${totalFlags}` },
-    { ok: false, icon: ClockAlert, label: "Overdue tasks explained", value: "0/1" },
-    { ok: true, icon: Check, label: "Safety alert included", value: "Falls" },
+    { ok: overdue === 0, icon: overdue ? ClockAlert : Check, label: "Overdue tasks", value: overdue ? `${overdue} left` : "None" },
+    { ok: true, icon: Check, label: "Safety alert included", value: alert ? alert.title.split(" ").slice(0, 2).join(" ") : "None active" },
   ]
 
   return (
@@ -30,7 +33,7 @@ export function ReadinessChecklist() {
       <div className="mt-4 mb-5">
         <div className="mb-2 flex justify-between">
           <b className="text-[22px] font-bold tracking-[-0.04em]">{pct}% ready</b>
-          <span className="self-end font-mono text-xs text-muted-foreground">{reviewed}/{shift.notesTotal}</span>
+          <span className="self-end font-mono text-xs text-muted-foreground">{done}/{total}</span>
         </div>
         <Progress
           value={pct}

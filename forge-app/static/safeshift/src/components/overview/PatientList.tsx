@@ -4,7 +4,8 @@ import { SevBadge } from "@/components/common/SevBadge"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { me, patients } from "@/data/sample"
+import { useBundle } from "@/api/useBundle"
+import { EmptyState } from "@/components/common/States"
 import { SEVERITY } from "@/lib/severity"
 import { cn } from "@/lib/utils"
 
@@ -13,6 +14,9 @@ type Filter = "all" | "watch" | "mine"
 /** Patients ranked by risk. Beds + initials only (sample data). */
 export function PatientList() {
   const [filter, setFilter] = useState<Filter>("all")
+  const { data } = useBundle()
+  const patients = data?.patients ?? []
+  const me = { id: data?.me.initials ?? "" }
   const list = patients.filter((p) =>
     filter === "all" ? true : filter === "watch" ? p.risk === "critical" || p.risk === "high" : p.nurse === me.id,
   )
@@ -22,7 +26,7 @@ export function PatientList() {
     <Card className="gap-0 py-0">
       <div className="flex items-center gap-3 px-6 pt-5">
         <h3 className="text-[15px] font-semibold tracking-[-0.02em]">Patients by risk</h3>
-        <span className="text-[13px] text-muted-foreground">Highest first · updated 06:18</span>
+        <span className="text-[13px] text-muted-foreground">Highest first · updated {data?.header.now}</span>
         <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)} className="ml-auto">
           <TabsList className="h-8! rounded-[9px] border bg-s2 dark:bg-s2">
             {(["all", "watch", "mine"] as const).map((f) => (
@@ -34,11 +38,18 @@ export function PatientList() {
         </Tabs>
       </div>
       <div className="grid gap-1 p-3">
+        {list.length === 0 && (
+          <EmptyState
+            className="m-2"
+            title={filter === "mine" ? "No patients assigned to you on this shift" : filter === "watch" ? "Nobody on close watch" : `No patients on ${data?.header.ward ?? "this ward"} yet`}
+            body={filter === "all" ? "Patients appear here once they're added to the ward project (or load the sample ward in setup)." : undefined}
+          />
+        )}
         {list.map((p, i) => {
           const sev = SEVERITY[p.risk]
           return (
             <div
-              key={p.bed}
+              key={p.key}
               role="button"
               tabIndex={0}
               className="group ss-fade-up relative grid cursor-pointer grid-cols-[4px_56px_1fr_150px_128px_20px] items-center gap-4 rounded-xl py-3 pr-3 transition-colors hover:bg-s2"

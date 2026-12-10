@@ -1,4 +1,9 @@
 import { useEffect, useState } from "react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { ShieldPlus } from "lucide-react"
+import { useSetupStatus } from "@/api/hooks"
+import { EmptyState, ErrorCard, SkeletonCard } from "@/components/common/States"
+import { IssuePanel } from "@/components/panel/IssuePanel"
 import { AdminScreen } from "@/components/admin/AdminScreen"
 import { getForgeContext } from "@/lib/forge"
 import { AgentPanel } from "@/components/agent/AgentPanel"
@@ -24,19 +29,74 @@ const SCREENS: Record<Route, () => React.JSX.Element> = {
   lead: SafetyLeadScreen,
 }
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 15_000, refetchOnWindowFocus: true, retry: 1 },
+  },
+})
+
 export default function App() {
   const [moduleKey, setModuleKey] = useState<string | null>(null)
   useEffect(() => {
     void getForgeContext().then((ctx) => setModuleKey(ctx?.moduleKey ?? "standalone"))
   }, [])
   if (moduleKey === null) return null
-  if (moduleKey === "safeshift-admin") {
-    return (
+  return (
+    <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={250}>
-        <div className="ss-bg-glow" aria-hidden />
-        <AdminScreen />
+        {moduleKey === "safeshift-issue-panel" ? (
+          <IssuePanel />
+        ) : moduleKey === "safeshift-admin" ? (
+          <>
+            <div className="ss-bg-glow" aria-hidden />
+            <AdminScreen />
+          </>
+        ) : (
+          <MainGate />
+        )}
         <Toaster position="bottom-center" richColors={false} closeButton={false} />
       </TooltipProvider>
+    </QueryClientProvider>
+  )
+}
+
+/** First run: admins get the setup screen inline; everyone else gets a friendly pointer. */
+function MainGate() {
+  const status = useSetupStatus()
+  if (status.isPending) {
+    return (
+      <main className="relative z-[1] mx-auto grid max-w-[880px] gap-5 px-8 pt-16">
+        <div className="ss-bg-glow" aria-hidden />
+        <SkeletonCard lines={5} />
+      </main>
+    )
+  }
+  if (status.error) {
+    return (
+      <main className="relative z-[1] mx-auto max-w-[880px] px-8 pt-16">
+        <ErrorCard error={status.error} onRetry={() => void status.refetch()} title="SafeShift couldn't start" />
+      </main>
+    )
+  }
+  const s = status.data
+  if (!s.configured) {
+    if (s.isAdmin) {
+      return (
+        <>
+          <div className="ss-bg-glow" aria-hidden />
+          <AdminScreen firstRun onDone={() => void status.refetch()} />
+        </>
+      )
+    }
+    return (
+      <main className="relative z-[1] mx-auto max-w-[640px] px-8 pt-24">
+        <div className="ss-bg-glow" aria-hidden />
+        <EmptyState
+          icon={<ShieldPlus />}
+          title="SafeShift isn't set up yet"
+          body="Ask your Jira admin to open Jira settings → Apps → SafeShift setup. It takes about two minutes."
+        />
+      </main>
     )
   }
   return <Shell />
