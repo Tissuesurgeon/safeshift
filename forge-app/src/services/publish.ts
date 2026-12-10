@@ -8,6 +8,7 @@ import { patchConfig, requireConfig, resolveWard } from '../lib/config';
 import { addFooterComment, createPage, findPage, getPage, pageUrl, updatePage } from '../lib/confluence';
 import { AppError, HttpError } from '../lib/errors';
 import { keys, store } from '../lib/kvs';
+import { withLock } from '../lib/lock';
 import { getJob } from '../lib/queue';
 import { localParts } from '../lib/time';
 import { handoverTitle } from './handover';
@@ -124,6 +125,10 @@ async function loadDraft(input: { jobId?: unknown; ward?: unknown; shiftDate?: u
 export async function publish(input: { jobId?: unknown; ward?: unknown; shiftDate?: unknown }): Promise<PublishedHandover & { text: string }> {
   const config = await requireConfig();
   const draft = await loadDraft(input, config);
+  return withLock(`publish:${draft.ward}:${draft.shiftDate}`, 60_000, () => publishLocked(config, draft), 'This handover is already being published.');
+}
+
+async function publishLocked(config: AppConfig, draft: HandoverDraft): Promise<PublishedHandover & { text: string }> {
   const me = await getMe(config);
   const title = handoverTitle(draft.ward, draft.shift, draft.shiftDate);
   const prev = await store.get<PublishedHandover>(keys.handover(draft.ward, draft.shiftDate));

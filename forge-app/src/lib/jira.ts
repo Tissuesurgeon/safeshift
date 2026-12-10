@@ -1,6 +1,7 @@
 /** Typed wrappers over the Jira Cloud REST API (v3). asUser() for user actions, asApp() for jobs/triggers. */
 import api, { route } from '@forge/api';
 import { HttpError } from './errors';
+import { fetchJson } from './http';
 import type { SsProps } from '../shared/types';
 import type { AdfDoc } from './adf';
 
@@ -15,18 +16,15 @@ function client(who: Who = {}) {
 }
 
 export async function jiraFetch<T>(r: Route, init: { method?: string; body?: unknown } = {}, who: Who = {}): Promise<T> {
-  const res = await client(who).requestJira(r, {
-    method: init.method ?? 'GET',
-    headers: { Accept: 'application/json', ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
-    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new HttpError(res.status, String(r.value ?? '').split('?')[0], text.slice(0, 500));
-  }
-  if (res.status === 204) return undefined as T;
-  const text = await res.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  const path = String(r.value ?? '').split('?')[0];
+  const product = path.startsWith('/rest/servicedeskapi') ? 'jsm' : 'jira';
+  return fetchJson<T>(product, path, () =>
+    client(who).requestJira(r, {
+      method: init.method ?? 'GET',
+      headers: { Accept: 'application/json', ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    }),
+  );
 }
 
 export interface JiraIssue {

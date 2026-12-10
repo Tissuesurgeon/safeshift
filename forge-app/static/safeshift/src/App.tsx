@@ -123,8 +123,9 @@ function Shell() {
         return
       }
       if (e.key === "Escape" && s.panelOpen) flow.setPanel(false)
-      const typing = (e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable]")
-      if (e.key.toLowerCase() === "n" && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && !s.cmdOpen && s.sheetNoteId == null) {
+      const typing = (e.target as HTMLElement)?.closest?.("input, textarea, select, [contenteditable], [role='combobox']")
+      const overlay = document.querySelector("[role='dialog'][data-state='open'], [role='alertdialog'][data-state='open']")
+      if (e.key.toLowerCase() === "n" && !e.repeat && !e.isComposing && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && !overlay && !s.cmdOpen && s.sheetNoteId == null) {
         flow.next()
       }
     }

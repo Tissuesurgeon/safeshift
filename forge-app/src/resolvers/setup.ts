@@ -4,8 +4,19 @@ import { getJob, startJob } from '../lib/queue';
 import { SEED_STEPS, UNSEED_STEPS } from '../services/seed';
 import * as setup from '../services/setup';
 import { requireConfig } from '../lib/config';
+import { keys, store } from '../lib/kvs';
 
 type P = Record<string, unknown>;
+
+/** One seed/unseed at a time: released by the job worker when the job ends (or after 10 min). */
+async function claimSampleLock() {
+  const k = keys.lock('sample');
+  const held = await store.get<{ until: number }>(k);
+  if (held && held.until > Date.now()) {
+    throw new AppError('BAD_INPUT', 'Sample data is already being loaded or removed.', 'Wait for it to finish, then try again.');
+  }
+  await store.set(k, { until: Date.now() + 10 * 60 * 1000 });
+}
 
 export function registerSetup(r: Resolver) {
   r.define('setup.status', () => wrap(() => setup.status()));
@@ -23,6 +34,7 @@ export function registerSetup(r: Resolver) {
     wrap(async () => {
       await setup.requireAdmin();
       await requireConfig();
+      await claimSampleLock();
       return { jobId: await startJob('seed', SEED_STEPS) };
     }),
   );
@@ -30,6 +42,7 @@ export function registerSetup(r: Resolver) {
     wrap(async () => {
       await setup.requireAdmin();
       await requireConfig();
+      await claimSampleLock();
       return { jobId: await startJob('unseed', UNSEED_STEPS) };
     }),
   );

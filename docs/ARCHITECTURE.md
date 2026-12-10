@@ -85,3 +85,20 @@ MCP client ──OAuth──► mcp.atlassian.com/forge/<APP_ID> ──► rovo:
 - `create_incident` is two-step for clients without a confirmation UI: no `confirmed` → preview only; `confirmed: true` → creates exactly one request (idempotent per note).
 - `app.rovo` (tag `safeshft`) names the app for discovery; an admin must enable the tools per site.
 - The open-source skill in `forge-app/mcp-skill/safeshift/` teaches third-party agents these workflows and safety rules.
+
+## Scopes (and why)
+
+| Scope | Why |
+|---|---|
+| `storage:app` | Forge KVS: config, jobs, patterns, handovers, read receipts, caches |
+| `read:jira-work` | Search SafeShift issues (JQL), read issues/properties, projects, transitions, my permissions |
+| `write:jira-work` | Create notes/tasks/incidents (bulk for the seeder), set the `safeshift` property, labels, transitions, links, delete sample data |
+| `read:jira-user` | `/myself`: the nurse's display name (shown as "First L."), timezone and accountId for receipts and safety-lead checks |
+| `read:servicedesk-request` | List service desks, request types and their required fields in setup |
+| `write:servicedesk-request` | Create the JSM incident request |
+| `read:space:confluence` | List spaces in setup |
+| `read:page:confluence` | Find the "SafeShift handovers" parent and an existing handover page to update |
+| `write:page:confluence` | Create/update handover pages and the learning summary page |
+| `write:comment:confluence` | "Read by … via SafeShift" footer comment on the handover page |
+
+No egress (`external.fetch`) is declared; the LLM runs on Forge LLM (`llm` module).

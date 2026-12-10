@@ -1,24 +1,20 @@
 /** Confluence REST v2 wrappers. Confluence is optional: every call degrades to `connected: false`. */
 import api, { route } from '@forge/api';
 import { HttpError } from './errors';
+import { fetchJson } from './http';
 import type { Who } from './jira';
 
 type Route = ReturnType<typeof route>;
 
 async function confFetch<T>(r: Route, init: { method?: string; body?: unknown } = {}, who: Who = {}): Promise<T> {
   const c = who.asApp ? api.asApp() : api.asUser();
-  const res = await c.requestConfluence(r, {
-    method: init.method ?? 'GET',
-    headers: { Accept: 'application/json', ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
-    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new HttpError(res.status, String(r.value).split('?')[0], text.slice(0, 500));
-  }
-  if (res.status === 204) return undefined as T;
-  const text = await res.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  return fetchJson<T>('confluence', String(r.value).split('?')[0], () =>
+    c.requestConfluence(r, {
+      method: init.method ?? 'GET',
+      headers: { Accept: 'application/json', ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    }),
+  );
 }
 
 export interface Space {

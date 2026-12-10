@@ -1,6 +1,7 @@
 /** Async events consumer for long work (seed, unseed, handover, pattern scan). Runs as app, up to 600 s. */
 import type { AsyncEvent } from '@forge/events';
 import { updateJob, type JobBody } from '../lib/queue';
+import { keys, store } from '../lib/kvs';
 import { runSeed, runUnseed } from '../services/seed';
 import { runHandoverJob } from '../services/handover';
 import { scanPatterns } from '../services/patterns';
@@ -8,9 +9,11 @@ import { updateJob as setJob } from '../lib/queue';
 
 type Handler = (body: JobBody) => Promise<unknown>;
 
+const releaseSample = () => store.del(keys.lock('sample')).catch(() => undefined);
+
 const handlers: Partial<Record<JobBody['type'], Handler>> = {
-  seed: (b) => runSeed(b.jobId),
-  unseed: (b) => runUnseed(b.jobId),
+  seed: (b) => runSeed(b.jobId).finally(releaseSample),
+  unseed: (b) => runUnseed(b.jobId).finally(releaseSample),
   patternScan: async (b) => {
     if (b.jobId) await setJob(b.jobId, { status: 'running', progress: 0.3, steps: [{ label: 'Reading incidents', state: 'done' }, { label: 'Looking for patterns', state: 'active' }] });
     const r = await scanPatterns();

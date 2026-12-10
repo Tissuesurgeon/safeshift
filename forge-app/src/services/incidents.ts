@@ -21,6 +21,8 @@ import { readNote } from './notes';
 import { TYPE_LABEL } from './seedData';
 import { listPatterns } from './alerts';
 import { startJob } from '../lib/queue';
+import { withLock } from '../lib/lock';
+import { looksLikeIdentifier } from './mapping';
 
 export const KIND_TO_TYPE: Record<FlagKind, IncidentType> = { fall: 'fall', med: 'med', near: 'near' };
 
@@ -218,11 +220,17 @@ const realDeps: CreateDeps = { createRequest, createIssue };
 /** Creates the incident. Idempotent per note. Returns { key, url, mode }. */
 export async function create(raw: Partial<IncidentInput>, deps: CreateDeps = realDeps): Promise<IncidentResult> {
   const noteKey = validKey(raw.noteKey);
+  return withLock(`incident:${noteKey}`, 60_000, () => createLocked(noteKey, raw, deps), 'This incident is already being sent.');
+}
+
+async function createLocked(noteKey: string, raw: Partial<IncidentInput>, deps: CreateDeps): Promise<IncidentResult> {
   const anonymous = raw.anonymous === true;
   const who: Who = anonymous ? { asApp: true } : {};
   const config = await requireConfig();
-  const { like } = await readNote(noteKey, who);
+  // Always read the note as the user first: anonymous reports run as the app, but only for notes the reporter can see.
+  const { like } = await readNote(noteKey);
   const p = like.props;
+  if (p.kind !== 'note') throw new AppError('BAD_INPUT', `${noteKey} is not a SafeShift shift note.`);
 
   if (p.flag?.incidentKey) {
     return { key: p.flag.incidentKey, url: issueUrl(config, p.flag.incidentKey), mode: config.incidentMode, duplicate: true };
@@ -231,6 +239,9 @@ export async function create(raw: Partial<IncidentInput>, deps: CreateDeps = rea
   const harm: Harm = HARMS.includes(raw.harm as Harm) ? (raw.harm as Harm) : 'low';
   const what = String(raw.what ?? '').trim().slice(0, 3000);
   if (what.length < 5) throw new AppError('BAD_INPUT', 'Describe what happened before sending.');
+  if (looksLikeIdentifier(what)) {
+    throw new AppError('IDENTIFIER', 'SafeShift uses bed + initials only.', 'Remove names, dates of birth and hospital numbers from "What happened", then send.');
+  }
   const typeLabel = String(raw.type ?? p.flag?.type ?? 'Other').slice(0, 60);
   const incidentType = raw.incidentType ?? incidentTypeFromLabel(typeLabel);
   const input: IncidentInput = {

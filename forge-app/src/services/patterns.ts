@@ -8,6 +8,7 @@ import type { AppConfig, Harm, IncidentType, Pattern, Severity, ShiftName } from
 import { nowFor } from '../lib/clock';
 import { requireConfig } from '../lib/config';
 import { keys, slug, store } from '../lib/kvs';
+import { tryLock } from '../lib/lock';
 import { chatJson, isObj, str } from '../lib/llm';
 import { localParts } from '../lib/time';
 import { listPatterns } from './alerts';
@@ -252,22 +253,8 @@ export function belowThreshold(p: Pattern, now: Date): Pattern {
 
 /* ---------------- I/O ---------------- */
 
-const LOCK_MS = 10 * 60 * 1000;
-
-async function withLock<T>(name: string, fn: () => Promise<T>): Promise<T | null> {
-  const k = keys.lock(name);
-  const held = await store.get<{ until: number }>(k);
-  if (held && held.until > Date.now()) return null;
-  await store.set(k, { until: Date.now() + LOCK_MS });
-  try {
-    return await fn();
-  } finally {
-    await store.del(k).catch(() => undefined);
-  }
-}
-
 export async function scanPatterns(): Promise<{ candidates: number; changed: number; llmCalls: number } | null> {
-  return withLock('patternScan', async () => {
+  return tryLock('patternScan', 10 * 60 * 1000, async () => {
     const config: AppConfig = await requireConfig();
     const now = nowFor(config);
     const nowIso = now.toISOString();
