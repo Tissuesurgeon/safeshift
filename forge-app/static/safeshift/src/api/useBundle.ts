@@ -5,5 +5,6 @@ import { useShiftBundle } from "./hooks"
 export function useBundle() {
   const ward = useFlow((s) => s.ward)
   const q = useShiftBundle(ward)
-  return { ...q, ward }
+  /** `ward` is the query key (may be "" = server default); `wardName` is the resolved ward to show. */
+  return { ...q, ward, wardName: q.data?.header.ward ?? (ward || "the ward") }
 }

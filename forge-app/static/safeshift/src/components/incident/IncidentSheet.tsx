@@ -18,7 +18,7 @@ import { errorHint, errorText, toastError, useCreateIncident, useIncidentPrefill
 import { useBundle } from "@/api/useBundle"
 import { openIssue } from "@/lib/nav"
 import { cn } from "@/lib/utils"
-import type { Harm, IncidentPrefill, NoteDTO } from "@/shared/types"
+import type { Harm, IncidentPrefill } from "@/shared/types"
 import { flow, useFlow } from "@/store/flow"
 
 const INCIDENT_TYPES = [
@@ -74,7 +74,7 @@ export function IncidentSheet() {
           <div className="min-w-0">
             <SheetTitle className="text-lg font-semibold tracking-[-0.03em]">Report incident</SheetTitle>
             <SheetDescription className="text-[13px]">
-              {note ? <>Filled in from {author.name}'s note at {note.time}. Check and send.</> : "Loading the note…"}
+              {note ? <>Filled in from {author.name}'s note at {note.time}. Check and send.</> : pre.data ? <>Filled in from note {pre.data.noteKey}. Check and send.</> : "Loading the note…"}
             </SheetDescription>
           </div>
           <SheetClose asChild>
@@ -82,8 +82,8 @@ export function IncidentSheet() {
           </SheetClose>
         </SheetHeader>
 
-        {pre.data && note && pre.data.noteKey === id ? (
-          <IncidentForm key={pre.data.noteKey} pre={pre.data} note={note} whatRef={whatRef} />
+        {pre.data && pre.data.noteKey === id ? (
+          <IncidentForm key={pre.data.noteKey} pre={pre.data} whatRef={whatRef} />
         ) : pre.error ? (
           <div className="grid gap-3 px-6 py-6 text-[13.5px]">
             <div className="flex items-center gap-2 font-semibold"><TriangleAlert className="size-4 text-crit" /> Couldn't prepare the report</div>
@@ -116,7 +116,7 @@ function SheetSkeleton() {
   )
 }
 
-function IncidentForm({ pre, note, whatRef }: { pre: IncidentPrefill; note: NoteDTO; whatRef: React.RefObject<HTMLTextAreaElement | null> }) {
+function IncidentForm({ pre, whatRef }: { pre: IncidentPrefill; whatRef: React.RefObject<HTMLTextAreaElement | null> }) {
   const { data, ward } = useBundle()
   const create = useCreateIncident(ward)
   const ai = (f: string) => pre.aiFields.includes(f)
@@ -179,7 +179,7 @@ function IncidentForm({ pre, note, whatRef }: { pre: IncidentPrefill; note: Note
             <div className="grid gap-2">
               <Label className="text-[12.5px] text-text-2">Patient <AiTag show={ai("patient")} /></Label>
               <div className={cn(field, "flex items-center gap-2 border px-3")}>
-                <BedChip bed={note.bed} /> {note.initials}
+                <BedChip bed={pre.bed} /> {pre.initials}
               </div>
             </div>
           </div>

@@ -7,7 +7,7 @@
  *   keeps working, and the in-app toggle is hidden.
  */
 import { useSyncExternalStore } from "react"
-import { view } from "@forge/bridge"
+import { bridge } from "@/lib/bridge"
 import { getForgeContext } from "@/lib/forge"
 
 export type Theme = "dark" | "light"
@@ -84,6 +84,7 @@ void getForgeContext().then(async (ctx) => {
   }
   new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ["data-color-mode"] })
   try {
+    const { view } = await bridge()
     await view.theme.enable()
   } catch {
     /* older hosts: keep Pulse dark */

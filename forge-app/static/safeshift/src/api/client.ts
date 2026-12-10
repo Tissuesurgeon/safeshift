@@ -2,7 +2,7 @@
  * Typed resolver client. Inside Jira → `invoke()` from @forge/bridge; standalone (`pnpm dev`) → the in-memory mock.
  * Resolvers return `{ ok: true, data } | { ok: false, error }`; this unwraps or throws ApiError.
  */
-import { invoke } from "@forge/bridge"
+import { bridge } from "@/lib/bridge"
 import type { Result, UserError } from "@/shared/types"
 import { getForgeContext } from "@/lib/forge"
 
@@ -38,6 +38,7 @@ export async function call<T>(name: string, payload: Record<string, unknown> = {
 }
 
 async function invokeWithRetry<T>(name: string, payload: Record<string, unknown>): Promise<Result<T>> {
+  const { invoke } = await bridge()
   try {
     return (await invoke(name, payload)) as Result<T>
   } catch (e) {

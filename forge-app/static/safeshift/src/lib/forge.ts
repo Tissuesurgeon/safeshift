@@ -2,7 +2,7 @@
  * Forge detection. Inside Jira the app runs in a Custom UI iframe and `view.getContext()` resolves;
  * standalone (`pnpm dev`) the bridge never answers, so we time out and fall back to sample data.
  */
-import { view } from "@forge/bridge"
+import { bridge } from "./bridge"
 
 export interface ForgeContext {
   moduleKey: string
@@ -29,6 +29,7 @@ export function getForgeContext(): Promise<ForgeContext | null> {
       if (!bridgePresent()) return null
       try {
         const timeout = new Promise<null>((r) => setTimeout(() => r(null), 1500))
+        const { view } = await bridge()
         const ctx = (await Promise.race([view.getContext(), timeout])) as ForgeContext | null
         return ctx ?? null
       } catch {

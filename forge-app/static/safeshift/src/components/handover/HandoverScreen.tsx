@@ -11,7 +11,7 @@ import { HandoverDoc, type DocModel } from "./HandoverDoc"
 
 /** Step 3: a background job writes the handover; sections stream in; the nurse checks it, then publishes. */
 export function HandoverScreen() {
-  const { ward, data } = useBundle()
+  const { ward, wardName, data } = useBundle()
   const freeze = useFlow((s) => s.genFreeze)
   const run = useFlow((s) => s.genRun)
   const jobId = useFlow((s) => s.handoverJobId)
@@ -22,13 +22,13 @@ export function HandoverScreen() {
 
   // Start a job on entry (or after "Start again") unless a draft for this shift already exists.
   useEffect(() => {
-    if (!ward || saved.isPending || jobId || start.isPending) return
+    if (!data || saved.isPending || jobId || start.isPending) return
     const key = `${ward}:${run}`
     if (startedFor.current === key) return
     if (run === 0 && saved.data?.draft) return
     startedFor.current = key
     start.mutate({ ward }, { onSuccess: (r) => flow.setHandoverJob(r.jobId) })
-  }, [ward, run, jobId, saved.isPending, saved.data, start])
+  }, [ward, data, run, jobId, saved.isPending, saved.data, start])
 
   const j = job.data
   const draft = j?.result?.draft
@@ -37,7 +37,7 @@ export function HandoverScreen() {
   const complete = j?.status === "done" || (!!fromSaved && !jobId)
   const header = data?.header
   const doc: DocModel = {
-    title: draft?.title ?? fromSaved?.title ?? `${ward} handover`,
+    title: draft?.title ?? fromSaved?.title ?? `${wardName} handover`,
     subtitle: draft?.subtitle ?? fromSaved?.subtitle ?? (header?.shift === "Day shift" ? "Day → Night" : "Night → Day"),
     meta: draft?.meta ?? fromSaved?.meta ?? (header ? `${header.handoverAt} · ${header.totalPatients} patients` : ""),
     sections,
@@ -57,7 +57,7 @@ export function HandoverScreen() {
         complete={complete}
         freeze={freeze}
         job={fromSaved ? { status: "done", steps: [{ label: "Draft saved earlier", state: "done" }] } : j}
-        ward={ward}
+        ward={wardName}
         onRetry={flow.restartHandover}
         instant={!!fromSaved}
       />

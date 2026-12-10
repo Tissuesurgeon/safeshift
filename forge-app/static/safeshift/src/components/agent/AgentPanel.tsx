@@ -23,11 +23,11 @@ interface ChatMessage {
 /** Floating "Ask SafeShift" button + chat panel (Rovo agent in Forge). */
 export function AgentPanel() {
   const open = useFlow((s) => s.panelOpen)
-  const { ward } = useBundle()
+  const { ward, wardName } = useBundle()
   const ask = useAsk(ward)
   const rovo = useQuery({ queryKey: ["rovo.enabled"], queryFn: rovoEnabled, staleTime: Infinity })
   const [msgs, setMsgs] = useState<ChatMessage[]>([
-    { from: "agent", text: `Hi. I know this shift's **${ward || "ward"}** notes, tasks and safety alerts. Ask me anything (beds and initials only).` },
+    { from: "agent", text: `Hi. I know this shift's **${wardName}** notes, tasks and safety alerts. Ask me anything (beds and initials only).` },
   ])
   const [draft, setDraft] = useState("")
   const end = useRef<HTMLDivElement>(null)
@@ -59,7 +59,7 @@ export function AgentPanel() {
           <Orb size={28} />
           <div>
             <b className="text-sm">Ask SafeShift</b>
-            <small className="block text-xs text-muted-foreground">Knows this shift's {ward} notes</small>
+            <small className="block text-xs text-muted-foreground">Knows this shift's {wardName} notes</small>
           </div>
           {rovo.data && (
             <Button variant="ghost" size="sm" className="ml-auto h-8 text-xs" onClick={() => void openSafeShiftAgent()}>

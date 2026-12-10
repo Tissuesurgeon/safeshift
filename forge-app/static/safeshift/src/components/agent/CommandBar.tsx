@@ -39,7 +39,7 @@ const SUGGESTIONS = ["Who should the day team watch first?", "Why are we getting
 function CommandBody() {
   const withAnswer = useFlow((s) => s.cmdWithAnswer)
   const prompt = useFlow((s) => s.cmdPrompt) ?? SUGGESTIONS[0]
-  const { ward } = useBundle()
+  const { ward, wardName } = useBundle()
   const ask = useAsk(ward)
   const rovo = useQuery({ queryKey: ["rovo.enabled"], queryFn: rovoEnabled, staleTime: Infinity })
   const [q, setQ] = useState(withAnswer ? prompt : "")
@@ -80,7 +80,7 @@ function CommandBody() {
             {showAnswer && (
               <div className="ss-agent-wash mx-2 mt-1 mb-2 rounded-xl border border-brand/20 p-4 text-sm leading-relaxed text-text-2" aria-live="polite">
                 {ask.isPending ? (
-                  <div className="flex items-center gap-2.5"><span className="ss-spinner size-4 rounded-full" /> Reading {ward} notes…</div>
+                  <div className="flex items-center gap-2.5"><span className="ss-spinner size-4 rounded-full" /> Reading {wardName} notes…</div>
                 ) : ask.error ? (
                   <p>Couldn't answer that. {errorText(ask.error)}</p>
                 ) : answer ? (
@@ -148,7 +148,7 @@ function CommandBody() {
         <div className="flex items-center gap-4 border-t bg-field px-4 py-2.5 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5"><Kbd className="border border-line-strong bg-s2"><ArrowUp /></Kbd><Kbd className="border border-line-strong bg-s2"><ArrowDown /></Kbd> move</span>
           <span className="flex items-center gap-1.5"><Kbd className="border border-line-strong bg-s2"><CornerDownLeft /></Kbd> open</span>
-          <span className="ml-auto flex items-center gap-1.5"><Orb size={14} flat /> SafeShift agent · answers from {ward} notes only</span>
+          <span className="ml-auto flex items-center gap-1.5"><Orb size={14} flat /> SafeShift agent · answers from {wardName} notes only</span>
         </div>
       </DialogContent>
   )

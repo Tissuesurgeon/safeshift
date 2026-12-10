@@ -1,5 +1,5 @@
 import { ArrowUpRight, Check, OctagonAlert, ShieldAlert, TriangleAlert } from "lucide-react"
-import { router, view } from "@forge/bridge"
+import { bridge } from "@/lib/bridge"
 import { useEffect, useState } from "react"
 import { BedChip } from "@/components/common/BedChip"
 import { SevBadge } from "@/components/common/SevBadge"
@@ -13,7 +13,7 @@ import type { Severity } from "@/shared/types"
 export function IssuePanel() {
   const [ctx, setCtx] = useState<{ key?: string; appId?: string; envId?: string } | null>(null)
   useEffect(() => {
-    void view.getContext().then((c) => {
+    void bridge().then(({ view }) => view.getContext()).then((c) => {
       const ext = (c.extension ?? {}) as { issue?: { key?: string } }
       const localId = String((c as { localId?: string }).localId ?? "")
       // localId: ari:cloud:ecosystem::extension/<appId>/<envId>/static/<moduleKey>
@@ -28,7 +28,7 @@ export function IssuePanel() {
   if (info.error || !d?.isSafeShift) return <p className="p-1 text-[13px] text-muted-foreground">Not a SafeShift item.</p>
 
   const open = () => {
-    if (ctx.appId && ctx.envId) void router.navigate(`/jira/apps/${ctx.appId}/${ctx.envId}#${d.kind === "incident" ? "lead" : "notes"}`)
+    if (ctx.appId && ctx.envId) void bridge().then(({ router }) => router.navigate(`/jira/apps/${ctx.appId}/${ctx.envId}#${d.kind === "incident" ? "lead" : "notes"}`))
   }
   const f = d.flag
   return (

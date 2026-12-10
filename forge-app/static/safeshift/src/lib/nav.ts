@@ -1,11 +1,12 @@
 /** Navigation helpers that work inside Jira (router) and standalone (new tab). */
-import { router } from "@forge/bridge"
+import { bridge } from "./bridge"
 import { getForgeContext } from "./forge"
 
 export async function openUrl(url: string) {
   const ctx = await getForgeContext()
   if (ctx) {
     try {
+      const { router } = await bridge()
       await router.open(url)
       return
     } catch {

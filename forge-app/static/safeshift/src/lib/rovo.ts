@@ -1,4 +1,4 @@
-import { rovo } from "@forge/bridge"
+import { bridge } from "./bridge"
 import { getForgeContext } from "./forge"
 
 let enabled: Promise<boolean> | null = null
@@ -8,6 +8,7 @@ export function rovoEnabled(): Promise<boolean> {
     enabled = getForgeContext().then(async (ctx) => {
       if (!ctx) return false
       try {
+        const { rovo } = await bridge()
         return await rovo.isEnabled()
       } catch {
         return false
@@ -21,6 +22,7 @@ export function rovoEnabled(): Promise<boolean> {
 export async function openSafeShiftAgent(prompt?: string): Promise<boolean> {
   if (!(await rovoEnabled())) return false
   try {
+    const { rovo } = await bridge()
     await rovo.open({ type: "forge", agentKey: "safeshift-agent", agentName: "SafeShift", prompt })
     return true
   } catch {
