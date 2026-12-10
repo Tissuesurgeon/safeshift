@@ -27,3 +27,12 @@ No tokens or secrets in this file.
   - Global page: https://one-atlas-savx.atlassian.net/jira/apps/bb28fe86-16ae-4d46-bad7-eebcfbb7d8c6/52898335-f443-4a03-bddc-73dd119e7871
   - Admin page: https://one-atlas-savx.atlassian.net/jira/settings/apps/bb28fe86-16ae-4d46-bad7-eebcfbb7d8c6/52898335-f443-4a03-bddc-73dd119e7871
 - Gotcha: backend `tsconfig.json` must NOT set `noEmit` (Forge's ts-loader needs emit); `npm run typecheck` passes `--noEmit`.
+
+## MCP (Step 12)
+
+- `rovo:mcp` module `safeshift-mcp` ("SafeShift MCP") exposes 5 tools: get_ward_safety_trends, get_handover, create_incident (two-step: preview unless `confirmed: true`), get_shift_notes, list_safety_patterns.
+- Endpoint: https://mcp.atlassian.com/forge/bb28fe86-16ae-4d46-bad7-eebcfbb7d8c6
+- Enable (admin): admin.atlassian.com → Apps → Sites → one-atlas-savx → Connected apps → SafeShift → app details → enable MCP tools.
+- Connect Claude Code (user scope, tokens stay out of the repo): `claude mcp add --transport http --scope user safeshift https://mcp.atlassian.com/forge/bb28fe86-16ae-4d46-bad7-eebcfbb7d8c6`, then `/mcp` → safeshift → Authenticate.
+- External client test result: _pending (needs the admin toggle + OAuth in the browser)._
+- Open-source skill: `forge-app/mcp-skill/safeshift/` → public repo `safeshift-skill`: _URL pending._

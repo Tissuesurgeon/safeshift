@@ -2,6 +2,7 @@
 import type { IncidentType, ShiftName, SsProps } from '../shared/types';
 import { nowFor } from '../lib/clock';
 import { requireConfig, resolveWard } from '../lib/config';
+import { AppError } from '../lib/errors';
 import { searchJql, type Who } from '../lib/jira';
 import { q, wardLabel } from '../lib/jql';
 import { TYPE_LABEL } from './seedData';
@@ -32,7 +33,9 @@ export async function loadIncidents(opts: { ward?: string; who?: Who } = {}): Pr
 
 export async function getWardSafetyTrends(input: { ward?: unknown; days?: unknown }, who: Who = {}) {
   const config = await requireConfig();
-  const days = Math.max(1, Math.min(180, Math.round(Number(input.days) || 30)));
+  const raw = input.days === undefined || input.days === null || input.days === '' ? 30 : Number(input.days);
+  if (!Number.isInteger(raw) || raw < 1 || raw > 90) throw new AppError('BAD_INPUT', 'days must be a whole number from 1 to 90.');
+  const days = raw;
   const ward = typeof input.ward === 'string' && input.ward.trim() ? resolveWard(config, input.ward).name : undefined;
   const now = nowFor(config).getTime();
   const since = now - days * 86400000;

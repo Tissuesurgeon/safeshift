@@ -100,6 +100,15 @@ modules:
         - shift-handover
         - incident-triage
         - safety-patterns
+  rovo:mcp:
+    - key: safeshift-mcp
+      name: SafeShift MCP
+      tools:
+        - get_ward_safety_trends
+        - get_handover
+        - create_incident
+        - get_shift_notes
+        - list_safety_patterns
   rovo:skill:
     - key: shift-handover
       source:
@@ -132,7 +141,7 @@ modules:
       function: act-get-shift-notes
       actionVerb: GET
       description: >-
-        Get the notes, flags, patients to watch and open tasks for a ward shift in SafeShift. Beds and initials only.
+        Ward shift from SafeShift: notes (time, bed, initials, text, incident flag), patients to watch by severity, open tasks, Jira links. Patients are bed + initials only. Says when data is sample.
       inputs:
         ward:
           title: Ward
@@ -178,7 +187,7 @@ modules:
       function: act-create-incident
       actionVerb: CREATE
       description: >-
-        File a patient-safety incident (fall, medication error, near miss) in Jira Service Management, or Jira, from a SafeShift shift note. Use only after the nurse confirms the details. Bed numbers and initials only.
+        File a fall, medication error or near miss from a SafeShift note in JSM (or Jira). Without confirmed=true it returns a preview and creates nothing; set confirmed=true only after the nurse agrees. Beds + initials only.
       inputs:
         noteKey:
           title: Note issue key
@@ -205,6 +214,11 @@ modules:
           type: boolean
           required: false
           description: "true to hide the reporter"
+        confirmed:
+          title: Confirmed by the nurse
+          type: boolean
+          required: false
+          description: "Must be true to actually create the incident. Omit or false for a preview that creates nothing."
     - key: draft_handover
       name: Draft handover
       function: act-draft-handover
@@ -244,7 +258,7 @@ modules:
       function: act-get-handover
       actionVerb: GET
       description: >-
-        Get the published handover for a ward shift: title, Confluence link and text.
+        Published nursing shift handover for a ward: title, Confluence link, time and text (safety alerts, patients to watch by bed + initials, tasks, incidents). Says if only a draft exists.
       inputs:
         ward:
           title: Ward
@@ -261,7 +275,7 @@ modules:
       function: act-get-trends
       actionVerb: GET
       description: >-
-        Count patient-safety incidents by type, ward and shift over recent days and list the top hotspots.
+        Incident counts in the last N days (default 30, max 90) by type, by shift and the top ward x shift x type hotspots. Counts only, no patient data. Says when data is sample.
       inputs:
         ward:
           title: Ward
@@ -278,7 +292,7 @@ modules:
       function: act-list-patterns
       actionVerb: GET
       description: >-
-        List the safety patterns SafeShift has spotted and their review status. Read only: patterns are approved in the app by the safety lead.
+        Safety patterns SafeShift found (e.g. 4 falls on Ward B nights in 14 days, usually 1): status, 14 and 30 day counts, usual rate. Read only; a safety lead approves them in the app.
       inputs:
         status:
           title: Status

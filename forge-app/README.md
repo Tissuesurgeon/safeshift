@@ -25,3 +25,9 @@ tunnel, refresh the page. Outside Jira (`http://localhost:5173`) the app runs st
 - Manifest changes need `forge deploy`. Scope changes also need `forge install --upgrade`.
 - The UI `dist/` is git-ignored: always build before deploying (`npm run deploy` does it).
 - PATH: make sure `forge --version` prints the Atlassian CLI, not Foundry.
+
+## Rovo agent, skills and MCP
+
+- Rovo agent **SafeShift** (`rovo:agent`), 9 actions in `src/actions/`, 3 skills in `skills/`, prompt in `rovo/agent-prompt.md`.
+- MCP tools via `rovo:mcp` (5 of the actions). See `docs/ARCHITECTURE.md` → MCP.
+- Open-source skill for third-party agents: `mcp-skill/safeshift/` (published separately as `safeshift-skill`).

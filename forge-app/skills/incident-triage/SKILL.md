@@ -17,9 +17,10 @@ allowed-tools: get_shift_notes review_shift_notes get_patient_summary create_inc
 1. Identify the note key. If the nurse says "the fall in Bed 07", find it in `review_shift_notes` or `get_shift_notes` results. Use `get_patient_summary` if you need the bed's context.
 2. Choose `type`: `fall` (found on floor, slipped, fell), `med` (late, missed, wrong or extra dose), `near` (nearly fell, caught in time, wrong drug spotted before giving), otherwise `other`.
 3. Choose `harm`: `none` (no injury), `low` (minor: bruise, graze, a short glucose dip), `moderate` (needs extra treatment or monitoring, e.g. a head injury needing CT), `severe` (lasting harm). If unsure, say so and ask the nurse.
-4. Show the details you will send (type, bed + initials, time, 2–3 sentence factual description with no names, harm) and ask for an explicit yes. Offer "send without my name" (anonymous).
-5. Only after yes, call `create_incident` with `noteKey`, `type`, `harm`, `description` (optional) and `anonymous`.
-6. Reply with the incident key and link. If `data.patternWarning` is present, repeat it: the safety lead will see the link.
+4. Call `create_incident` with `noteKey` (and `type`/`harm` if you chose them) but **without** `confirmed`. This is a preview: it creates nothing and returns `data.preview: true` with the pre-filled type, where, when, what happened and harm.
+5. Show those details (bed + initials, no names) and ask for an explicit yes. Offer "send without my name" (anonymous).
+6. Only after yes, call `create_incident` again with the same inputs plus `confirmed: true` (and `anonymous`, `description` if the nurse edited it).
+7. Reply with the incident key and link. If `data.patternWarning` is present, repeat it: the safety lead will see the link.
 
 ## Reading results
 

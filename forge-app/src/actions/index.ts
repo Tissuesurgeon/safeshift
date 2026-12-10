@@ -142,6 +142,16 @@ export const actCreateIncident = (p: Payload) =>
     const { like } = await readNote(noteKey);
     if (like.props.kind !== 'note') throw new AppError('BAD_INPUT', `${noteKey} is not a SafeShift shift note.`);
     const pre = await prefill({ noteKey });
+    const confirmed = p.confirmed === true || p.confirmed === 'true';
+    if (!confirmed) {
+      return {
+        summary: `Preview only — nothing was sent. Show these details to the nurse; call again with confirmed=true after they agree. ${pre.type}, ${pre.where}, ${pre.when}, suggested harm ${pre.harm}.${pre.existingKey ? ` Already reported as ${pre.existingKey}.` : ''}`,
+        data: {
+          preview: true, noteKey, type: pre.type, where: pre.where, when: pre.when, what: pre.what, harm: pre.harm,
+          alreadyDone: pre.done.filter((d) => d.checked).map((d) => d.label), patternWarning: pre.patternWarning, existingKey: pre.existingKey,
+        },
+      };
+    }
     const t = opt(p, 'type')?.toLowerCase();
     const type = t ? (TYPE_WORD[t] ?? (t.length > 3 ? t.slice(0, 60) : pre.type)) : pre.type;
     const harmIn = opt(p, 'harm')?.toLowerCase();
