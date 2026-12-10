@@ -55,7 +55,7 @@ Status key: ✅ pass · ❌ fail · ⏳ not run yet · — not applicable.
 | (d) Jira mode | Setup switch on → incident becomes a Jira issue labelled `ss-incident` | ⏳ |
 | (e) Rovo Chat | Agent appears with 4 starters; summary, incidents, two-step create, draft + publish, name/DOB refusal | ⏳ |
 | (f) MCP | Admin enables tools; Claude Code connects; `get_handover`; `create_incident` preview creates nothing | ⏳ |
-| (g) Fresh-site rehearsal | `forge uninstall` → `forge install` → setup → seed → full demo, timed (target < 3 min) | ⏳ |
+| (g) Fresh-site rehearsal | `forge uninstall` → `forge install` → setup → seed → full demo, timed (target < 3 min) | CLI part ✅ 10 Dec (uninstall 1m22s, install Jira + Confluence 1m20s, new installation c041af29); setup → seed → demo ⏳ |
 
 ## Known issues / workarounds
 

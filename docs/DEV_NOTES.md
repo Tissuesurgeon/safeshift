@@ -36,3 +36,8 @@ No tokens or secrets in this file.
 - Connect Claude Code (user scope, tokens stay out of the repo): `claude mcp add --transport http --scope user safeshift https://mcp.atlassian.com/forge/bb28fe86-16ae-4d46-bad7-eebcfbb7d8c6`, then `/mcp` → safeshift → Authenticate.
 - External client test result: _pending (needs the admin toggle + OAuth in the browser)._
 - Open-source skill: `forge-app/mcp-skill/safeshift/` → public repo `safeshift-skill`: _URL pending._
+
+## Fresh install (10 Dec)
+
+- Uninstalled installation 6fbc4802 and reinstalled the development app (Jira + Confluence): new installation `c041af29-c5b6-48f5-afa1-889a2e8f3b5e`. App storage (setup, patterns, handovers) starts empty. Module URLs are unchanged.
+- `forge uninstall -i <installationId> -e development --non-interactive`, then `forge install -s one-atlas-savx.atlassian.net -p Jira|Confluence -e development --confirm-scopes --non-interactive`.
