@@ -1,0 +1,138 @@
+/**
+ * Tiny flow store (no library) + hash routing.
+ * No server needed: the current screen lives in location.hash, so it works inside a
+ * Forge Custom UI iframe (swap to @forge/bridge `view.createHistory()` later if wanted).
+ *
+ * Deep links used for demos / screenshots:
+ *   #overview  #notes  #handover  #published  #lead
+ *   ?sheet=1        open the incident sheet for note 1
+ *   ?cmd=1|empty    open the Ask SafeShift command bar (with / without the sample answer)
+ *   ?panel=1        open the floating agent chat panel
+ *   ?gen=0.36       freeze the handover stream at 36%
+ *   ?reported=1,2   mark notes as already reported
+ *   ?theme=light    switch theme
+ */
+import { useSyncExternalStore } from "react"
+
+export type Route = "overview" | "notes" | "handover" | "published" | "lead"
+export const NURSE_STEPS: { route: Route; label: string }[] = [
+  { route: "overview", label: "Shift overview" },
+  { route: "notes", label: "Review notes" },
+  { route: "handover", label: "Write handover" },
+  { route: "published", label: "Handover sent" },
+]
+const ROUTES: Route[] = ["overview", "notes", "handover", "published", "lead"]
+
+export interface FlowState {
+  route: Route
+  reported: number[]
+  dismissed: number[]
+  sheetNoteId: number | null
+  cmdOpen: boolean
+  cmdWithAnswer: boolean
+  /** bumps every time the command bar opens (resets its query) */
+  cmdSession: number
+  panelOpen: boolean
+  /** null = live streaming; 0..1 = frozen at that point */
+  genFreeze: number | null
+  /** bumps when the user presses "Start again" so the stream restarts */
+  genRun: number
+  acknowledged: boolean
+  approvedPatterns: string[]
+  dismissedPatterns: string[]
+  themeRequest: "light" | "dark" | null
+  leadRange: LeadRange
+}
+export type LeadRange = "7d" | "30d" | "8w"
+
+function parseHash(): Partial<FlowState> & { route: Route } {
+  const raw = window.location.hash.replace(/^#\/?/, "")
+  const [path, query = ""] = raw.split("?")
+  const q = new URLSearchParams(query)
+  const route = (ROUTES as string[]).includes(path) ? (path as Route) : "overview"
+  const out: Partial<FlowState> & { route: Route } = {
+    route,
+    sheetNoteId: q.get("sheet") ? Number(q.get("sheet")) : null,
+    cmdOpen: q.has("cmd"),
+    cmdWithAnswer: q.has("cmd") && q.get("cmd") !== "empty",
+    panelOpen: q.has("panel"),
+    genFreeze: q.get("gen") != null ? Math.max(0, Math.min(1, Number(q.get("gen")))) : null,
+  }
+  const t = q.get("theme")
+  if (t === "light" || t === "dark") out.themeRequest = t
+  if (q.get("reported")) out.reported = q.get("reported")!.split(",").map(Number)
+  return out
+}
+
+let state: FlowState = {
+  reported: [],
+  dismissed: [],
+  sheetNoteId: null,
+  cmdOpen: false,
+  cmdWithAnswer: false,
+  cmdSession: 0,
+  panelOpen: false,
+  genFreeze: null,
+  genRun: 0,
+  acknowledged: false,
+  approvedPatterns: [],
+  dismissedPatterns: [],
+  themeRequest: null,
+  leadRange: "8w",
+  ...parseHash(),
+}
+
+const listeners = new Set<() => void>()
+function set(patch: Partial<FlowState>) {
+  state = { ...state, ...patch }
+  listeners.forEach((l) => l())
+}
+
+window.addEventListener("hashchange", () => {
+  const h = parseHash()
+  set({
+    ...h,
+    reported: Array.from(new Set([...state.reported, ...(h.reported ?? [])])),
+  })
+  window.scrollTo({ top: 0 })
+})
+
+export function useFlow<T>(selector: (s: FlowState) => T): T {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l)
+      return () => listeners.delete(l)
+    },
+    () => selector(state),
+  )
+}
+
+export const flow = {
+  get: () => state,
+  go(route: Route) {
+    if (window.location.hash.replace(/^#\/?/, "") === route) {
+      set({ sheetNoteId: null, cmdOpen: false })
+      return
+    }
+    window.location.hash = route
+  },
+  next() {
+    const i = NURSE_STEPS.findIndex((s) => s.route === state.route)
+    if (i > -1 && i < NURSE_STEPS.length - 1) flow.go(NURSE_STEPS[i + 1].route)
+  },
+  openSheet: (noteId: number) => set({ sheetNoteId: noteId }),
+  closeSheet: () => set({ sheetNoteId: null }),
+  report: (noteId: number) => set({ reported: Array.from(new Set([...state.reported, noteId])), sheetNoteId: null }),
+  dismiss: (noteId: number) => set({ dismissed: Array.from(new Set([...state.dismissed, noteId])) }),
+  undoDismiss: (noteId: number) => set({ dismissed: state.dismissed.filter((d) => d !== noteId) }),
+  setCmd: (open: boolean, withAnswer = false) =>
+    set({ cmdOpen: open, cmdWithAnswer: withAnswer, cmdSession: open && !state.cmdOpen ? state.cmdSession + 1 : state.cmdSession }),
+  setPanel: (open: boolean) => set({ panelOpen: open }),
+  restartHandover: () => set({ genFreeze: null, genRun: state.genRun + 1 }),
+  acknowledge: () => set({ acknowledged: true }),
+  approvePattern: (id: string) => set({ approvedPatterns: [...state.approvedPatterns, id] }),
+  dismissPattern: (id: string) => set({ dismissedPatterns: [...state.dismissedPatterns, id] }),
+  setLeadRange: (r: LeadRange) => set({ leadRange: r }),
+  undoDismissPattern: (id: string) => set({ dismissedPatterns: state.dismissedPatterns.filter((p) => p !== id) }),
+  clearThemeRequest: () => set({ themeRequest: null }),
+}

@@ -19,3 +19,11 @@ No tokens or secrets in this file.
 
 ## Mockup
 - `safeshift-app/` builds with `pnpm install --frozen-lockfile && pnpm build` (Vite 8, TS 7): OK
+
+## Forge app
+- Developer Space: `SafeShift` (created 10 Dec via `forge developer-spaces create`)
+- App id: `ari:cloud:ecosystem::app/bb28fe86-16ae-4d46-bad7-eebcfbb7d8c6`
+- Development env installed on the demo site in **Jira** and **Confluence** (10 Dec)
+  - Global page: https://one-atlas-savx.atlassian.net/jira/apps/bb28fe86-16ae-4d46-bad7-eebcfbb7d8c6/52898335-f443-4a03-bddc-73dd119e7871
+  - Admin page: https://one-atlas-savx.atlassian.net/jira/settings/apps/bb28fe86-16ae-4d46-bad7-eebcfbb7d8c6/52898335-f443-4a03-bddc-73dd119e7871
+- Gotcha: backend `tsconfig.json` must NOT set `noEmit` (Forge's ts-loader needs emit); `npm run typecheck` passes `--noEmit`.
