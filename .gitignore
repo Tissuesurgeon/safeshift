@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+*.log
+.DS_Store
+coverage/
+.forge/
+forge-app/static/safeshift/dist/
+safeshift-app/node_modules/
+safeshift-app/dist/
+safeshift-app/screenshots/*.png
+safeshift-prompts.zip
+prompts/safeshift-app.zip
+.claude/settings.local.json

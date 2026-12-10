@@ -1,0 +1,214 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+/* Fonts are bundled from npm (no Google CDN) so the build is Forge Custom UI ready. */
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "./styles/effects.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* -------------------------------------------------------------------------
+   SafeShift "Pulse" design tokens (shadcn theming).
+   Dark is the default theme (class="dark" on <html>); light is the alternate.
+   See README > "Design tokens → Atlassian tokens" for the Forge mapping.
+   ------------------------------------------------------------------------- */
+:root {
+  /* light theme */
+  --background: #F4F6FA;
+  --foreground: #0A0E17;
+  --card: #FFFFFF;
+  --card-foreground: #0A0E17;
+  --popover: #FFFFFF;
+  --popover-foreground: #0A0E17;
+  --primary: #00B889;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EDF0F5;
+  --secondary-foreground: #0A0E17;
+  --muted: #F6F8FB;
+  --muted-foreground: #667086;
+  --accent: #EDF0F5;
+  --accent-foreground: #0A0E17;
+  --destructive: #E5294D;
+  --border: rgba(10, 20, 40, 0.08);
+  --input: rgba(10, 20, 40, 0.14);
+  --ring: #00B889;
+  --radius: 0.75rem;
+
+  /* SafeShift extensions */
+  --surface-1: #FFFFFF;
+  --surface-2: #F6F8FB;
+  --surface-3: #EDF0F5;
+  --surface-4: #E3E7EF;
+  --field: #FFFFFF;
+  --line-strong: rgba(10, 20, 40, 0.14);
+  --text-2: #3A4356;
+  --faint: #9AA3B5;
+  --brand: #00B889;
+  --brand-2: #0096D6;
+  --brand-3: #6B5BFF;
+  --brand-ink: #FFFFFF;
+  --brand-soft: rgba(0, 184, 137, 0.1);
+  --brand-glow: rgba(0, 184, 137, 0.35);
+  --agent-gradient: linear-gradient(120deg, #00C08F 0%, #0096D6 55%, #6B5BFF 100%);
+  --agent-ink: #FFFFFF;
+  --sev-critical: #E5294D;
+  --sev-critical-soft: rgba(229, 41, 77, 0.09);
+  --sev-high: #E86A12;
+  --sev-high-soft: rgba(232, 106, 18, 0.1);
+  --sev-medium: #C99100;
+  --sev-medium-soft: rgba(201, 145, 0, 0.11);
+  --sev-low: #3B6FF0;
+  --sev-low-soft: rgba(59, 111, 240, 0.09);
+  --glass: rgba(255, 255, 255, 0.78);
+  --grid-dot: rgba(10, 20, 40, 0.05);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05), 0 12px 32px -12px rgba(16, 24, 40, 0.12);
+  --shadow-float: 0 30px 80px -20px rgba(16, 24, 40, 0.28);
+  --scrim: rgba(20, 30, 50, 0.25);
+
+  --chart-1: var(--sev-critical);
+  --chart-2: var(--sev-high);
+  --chart-3: var(--brand-2);
+  --chart-4: var(--sev-low);
+  --chart-5: var(--brand-3);
+}
+
+.dark {
+  --background: #06070B;
+  --foreground: #F3F6FB;
+  --card: #0E1118;
+  --card-foreground: #F3F6FB;
+  --popover: #0E1118;
+  --popover-foreground: #F3F6FB;
+  --primary: #2DF5B9;
+  --primary-foreground: #032B20;
+  --secondary: #1B2030;
+  --secondary-foreground: #F3F6FB;
+  --muted: #141823;
+  --muted-foreground: #7D869B;
+  --accent: #1B2030;
+  --accent-foreground: #F3F6FB;
+  --destructive: #FF4D6D;
+  --border: rgba(255, 255, 255, 0.07);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #2DF5B9;
+
+  --surface-1: #0E1118;
+  --surface-2: #141823;
+  --surface-3: #1B2030;
+  --surface-4: #242A3C;
+  --field: #0A0C12;
+  --line-strong: rgba(255, 255, 255, 0.12);
+  --text-2: #B4BCCD;
+  --faint: #4E5669;
+  --brand: #2DF5B9;
+  --brand-2: #22C6FF;
+  --brand-3: #8C7BFF;
+  --brand-ink: #032B20;
+  --brand-soft: rgba(45, 245, 185, 0.12);
+  --brand-glow: rgba(45, 245, 185, 0.55);
+  --agent-gradient: linear-gradient(120deg, #2DF5B9 0%, #22C6FF 55%, #8C7BFF 100%);
+  --agent-ink: #04130E;
+  --sev-critical: #FF4D6D;
+  --sev-critical-soft: rgba(255, 77, 109, 0.14);
+  --sev-high: #FF8A3D;
+  --sev-high-soft: rgba(255, 138, 61, 0.14);
+  --sev-medium: #FFCB45;
+  --sev-medium-soft: rgba(255, 203, 69, 0.13);
+  --sev-low: #5B8CFF;
+  --sev-low-soft: rgba(91, 140, 255, 0.14);
+  --glass: rgba(10, 12, 18, 0.72);
+  --grid-dot: rgba(255, 255, 255, 0.035);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 48px -24px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --shadow-float: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 40px 80px -20px rgba(0, 0, 0, 0.8);
+  --scrim: rgba(2, 4, 8, 0.6);
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-s1: var(--surface-1);
+  --color-s2: var(--surface-2);
+  --color-s3: var(--surface-3);
+  --color-s4: var(--surface-4);
+  --color-field: var(--field);
+  --color-line-strong: var(--line-strong);
+  --color-text-2: var(--text-2);
+  --color-faint: var(--faint);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+  --color-brand-3: var(--brand-3);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-crit: var(--sev-critical);
+  --color-crit-soft: var(--sev-critical-soft);
+  --color-high: var(--sev-high);
+  --color-high-soft: var(--sev-high-soft);
+  --color-med: var(--sev-medium);
+  --color-med-soft: var(--sev-medium-soft);
+  --color-low: var(--sev-low);
+  --color-low-soft: var(--sev-low-soft);
+  --color-glass: var(--glass);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.333);
+  --radius-2xl: calc(var(--radius) * 1.666);
+  --radius-3xl: calc(var(--radius) * 2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: -0.006em;
+    min-height: 100vh;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
