@@ -1,7 +1,7 @@
 /** TanStack Query hooks over the typed resolver client. Components never call Jira directly. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import type { AppConfig, HandoverDraft, PublishedHandover, ReadReceipt, IncidentInput, IncidentPrefill, IncidentResult, Job, NoteDTO, ShiftBundle } from "@/shared/types"
+import type { AppConfig, AskAnswer, HandoverDraft, PublishedHandover, ReadReceipt, IncidentInput, IncidentPrefill, IncidentResult, Job, NoteDTO, ShiftBundle } from "@/shared/types"
 import { ApiError, call } from "./client"
 
 export const qk = {
@@ -304,3 +304,8 @@ export function useAckHandover(ward: string) {
     onError: toastError,
   })
 }
+
+/* ---------------- ask ---------------- */
+
+export const useAsk = (ward: string) =>
+  useMutation({ mutationFn: (question: string) => call<AskAnswer>("ask", { question, ward }) })

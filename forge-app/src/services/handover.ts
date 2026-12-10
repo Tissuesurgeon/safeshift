@@ -71,7 +71,7 @@ const CARD_SYSTEM = `You write nursing shift handovers. Be factual, brief, and c
 For each patient given, write "summary" (at most 25 words: what matters for the next shift) and "action" (at most 12 words, starts with a verb).
 Reply with JSON only: {"cards":[{"bed":"07","summary":"…","action":"…"}]}`;
 
-async function llmCards(watch: PatientDTO[], notes: NoteDTO[]): Promise<WatchCard[] | null> {
+async function llmCards(watch: PatientDTO[], notes: NoteDTO[], timeoutMs = 45000): Promise<WatchCard[] | null> {
   if (!watch.length) return [];
   const beds = new Set(watch.map((p) => p.bed));
   const lines = watch.map((p) => {
@@ -94,7 +94,7 @@ async function llmCards(watch: PatientDTO[], notes: NoteDTO[]): Promise<WatchCar
       return out.length ? out : null;
     },
     maxTokens: 1200,
-    timeoutMs: 45000,
+    timeoutMs,
     prefer: 'sonnet',
     tag: 'handover',
   });
@@ -127,7 +127,7 @@ async function shiftIncidents(config: AppConfig, ward: string, shift: ShiftName,
 type Progress = (step: number, partial: HandoverSection[], extra?: { steps?: string[] }) => Promise<void>;
 
 export async function buildDraft(
-  input: { ward?: string; shiftDate?: string; draftId: string },
+  input: { ward?: string; shiftDate?: string; draftId: string; llmTimeoutMs?: number },
   onProgress: Progress = async () => undefined,
   who: Who = { asApp: true },
 ): Promise<HandoverDraft> {
@@ -156,7 +156,7 @@ export async function buildDraft(
   await onProgress(3, sections);
 
   const watch = watchList(patients, notes);
-  const ai = await llmCards(watch, notes);
+  const ai = await llmCards(watch, notes, input.llmTimeoutMs);
   const cards = ai ?? templateCards(watch, notes);
   if (cards.length) sections.push({ kind: 'cards', title: 'Patients to watch', icon: 'eye', cards });
   if (rows.length) sections.push({ kind: 'rows', title: 'Tasks for the day team', icon: 'list-todo', rows });

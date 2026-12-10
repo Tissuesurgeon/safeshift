@@ -70,7 +70,236 @@ modules:
         function: resolver
       title: SafeShift
       icon: resource:main;favicon.svg
+  rovo:agent:
+    - key: safeshift-agent
+      name: SafeShift
+      description: Ward safety assistant that summarises shifts, flags possible incidents, files reports and writes handovers.
+      icon: resource:main;agent-icon.svg
+      prompt: resource:agent-res;agent-prompt.md
+      conversationStarters:
+        - Summarise last night on Ward B
+        - Any possible incidents in tonight's notes?
+        - Draft the handover for Ward B
+        - What safety patterns are we seeing on night shifts?
+      followUpPrompt: Suggest up to 3 short next steps a ward nurse or safety lead would take.
+      actions:
+        - get_shift_notes
+        - review_shift_notes
+        - get_patient_summary
+        - create_incident
+        - draft_handover
+        - publish_handover
+        - get_handover
+        - get_ward_safety_trends
+        - list_safety_patterns
+      skills:
+        - shift-handover
+        - incident-triage
+        - safety-patterns
+  rovo:skill:
+    - key: shift-handover
+      source:
+        dir: skills/shift-handover
+      dependencies:
+        tools:
+          - get_shift_notes
+          - draft_handover
+          - publish_handover
+          - get_handover
+    - key: incident-triage
+      source:
+        dir: skills/incident-triage
+      dependencies:
+        tools:
+          - get_shift_notes
+          - review_shift_notes
+          - get_patient_summary
+          - create_incident
+    - key: safety-patterns
+      source:
+        dir: skills/safety-patterns
+      dependencies:
+        tools:
+          - get_ward_safety_trends
+          - list_safety_patterns
+  action:
+    - key: get_shift_notes
+      name: Get shift notes
+      function: act-get-shift-notes
+      actionVerb: GET
+      description: >-
+        Get the notes, flags, patients to watch and open tasks for a ward shift in SafeShift. Beds and initials only.
+      inputs:
+        ward:
+          title: Ward
+          type: string
+          required: false
+          description: "Ward name, e.g. Ward B. Defaults to the configured ward."
+        shiftDate:
+          title: Shift date
+          type: string
+          required: false
+          description: "Start date of the shift, YYYY-MM-DD. Defaults to the current shift."
+    - key: review_shift_notes
+      name: Review shift notes for incidents
+      function: act-review-shift-notes
+      actionVerb: GET
+      description: >-
+        Re-check this shift's SafeShift notes and list possible incidents (falls, medication errors, near misses) with the flagged phrase.
+      inputs:
+        ward:
+          title: Ward
+          type: string
+          required: false
+          description: "Ward name, e.g. Ward B. Defaults to the configured ward."
+    - key: get_patient_summary
+      name: Get patient summary
+      function: act-get-patient-summary
+      actionVerb: GET
+      description: >-
+        Get the SafeShift patient card for one bed plus that bed's notes and open tasks this shift.
+      inputs:
+        bed:
+          title: Bed number
+          type: string
+          required: true
+          description: "Bed number, e.g. 07"
+        ward:
+          title: Ward
+          type: string
+          required: false
+          description: "Ward name, e.g. Ward B. Defaults to the configured ward."
+    - key: create_incident
+      name: Create incident report
+      function: act-create-incident
+      actionVerb: CREATE
+      description: >-
+        File a patient-safety incident (fall, medication error, near miss) in Jira Service Management, or Jira, from a SafeShift shift note. Use only after the nurse confirms the details. Bed numbers and initials only.
+      inputs:
+        noteKey:
+          title: Note issue key
+          type: string
+          required: true
+          description: "Jira key of the shift note, e.g. WARD-7"
+        type:
+          title: Incident type
+          type: string
+          required: false
+          description: "fall | med | near | other"
+        harm:
+          title: Harm level
+          type: string
+          required: false
+          description: "none | low | moderate | severe"
+        description:
+          title: What happened
+          type: string
+          required: false
+          description: "Factual description, 2-3 sentences, no names"
+        anonymous:
+          title: Send without my name
+          type: boolean
+          required: false
+          description: "true to hide the reporter"
+    - key: draft_handover
+      name: Draft handover
+      function: act-draft-handover
+      actionVerb: GET
+      description: >-
+        Draft the shift handover for a ward (safety alerts, patients to watch, tasks, incidents) from SafeShift data. Does not publish.
+      inputs:
+        ward:
+          title: Ward
+          type: string
+          required: false
+          description: "Ward name, e.g. Ward B. Defaults to the configured ward."
+        shiftDate:
+          title: Shift date
+          type: string
+          required: false
+          description: "Start date of the shift, YYYY-MM-DD. Defaults to the current shift."
+    - key: publish_handover
+      name: Publish handover
+      function: act-publish-handover
+      actionVerb: CREATE
+      description: >-
+        Publish the latest drafted handover for a ward to Confluence as the current user. Use only when the nurse asks to publish.
+      inputs:
+        ward:
+          title: Ward
+          type: string
+          required: false
+          description: "Ward name, e.g. Ward B. Defaults to the configured ward."
+        shiftDate:
+          title: Shift date
+          type: string
+          required: false
+          description: "Start date of the shift, YYYY-MM-DD. Defaults to the current shift."
+    - key: get_handover
+      name: Get published handover
+      function: act-get-handover
+      actionVerb: GET
+      description: >-
+        Get the published handover for a ward shift: title, Confluence link and text.
+      inputs:
+        ward:
+          title: Ward
+          type: string
+          required: false
+          description: "Ward name, e.g. Ward B. Defaults to the configured ward."
+        shiftDate:
+          title: Shift date
+          type: string
+          required: false
+          description: "Start date of the shift, YYYY-MM-DD. Defaults to the current shift."
+    - key: get_ward_safety_trends
+      name: Get ward safety trends
+      function: act-get-trends
+      actionVerb: GET
+      description: >-
+        Count patient-safety incidents by type, ward and shift over recent days and list the top hotspots.
+      inputs:
+        ward:
+          title: Ward
+          type: string
+          required: false
+          description: "Ward name, e.g. Ward B. Defaults to the configured ward."
+        days:
+          title: Days
+          type: integer
+          required: false
+          description: "How many days back to count, default 30"
+    - key: list_safety_patterns
+      name: List safety patterns
+      function: act-list-patterns
+      actionVerb: GET
+      description: >-
+        List the safety patterns SafeShift has spotted and their review status. Read only: patterns are approved in the app by the safety lead.
+      inputs:
+        status:
+          title: Status
+          type: string
+          required: false
+          description: "needs-review | in-handovers | watching"
   function:
+    - key: act-get-shift-notes
+      handler: index.actGetShiftNotes
+    - key: act-review-shift-notes
+      handler: index.actReviewShiftNotes
+    - key: act-get-patient-summary
+      handler: index.actGetPatientSummary
+    - key: act-create-incident
+      handler: index.actCreateIncident
+    - key: act-draft-handover
+      handler: index.actDraftHandover
+    - key: act-publish-handover
+      handler: index.actPublishHandover
+    - key: act-get-handover
+      handler: index.actGetHandover
+    - key: act-get-trends
+      handler: index.actGetWardSafetyTrends
+    - key: act-list-patterns
+      handler: index.actListSafetyPatterns
     - key: on-note-event
       handler: index.onNoteEvent
     - key: resolver
@@ -79,11 +308,21 @@ modules:
       handler: index.jobWorker
       timeoutSeconds: 600
 resources:
+  - key: agent-res
+    path: rovo
   - key: main
     path: static/safeshift/dist
     tunnel:
       port: 5173
 app:
+  rovo:
+    tag: safeshft
+    description: Ward safety - shift handovers, one-tap incident reports and safety pattern alerts
+    keywords:
+      - handover
+      - incidents
+      - patient-safety
+      - nursing
   id: ari:cloud:ecosystem::app/bb28fe86-16ae-4d46-bad7-eebcfbb7d8c6
   runtime:
     name: nodejs24.x

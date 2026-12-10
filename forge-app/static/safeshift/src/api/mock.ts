@@ -362,3 +362,13 @@ Object.assign(extraHandlers, {
     return { receipts, read: receipts.filter((r) => r.tone === "ok").length, total: receipts.length, mine: handoverState.read.length > 0 }
   },
 } satisfies Record<string, Handler>)
+
+/* ---------------- step 09: ask ---------------- */
+Object.assign(extraHandlers, {
+  ask: (p: Record<string, unknown>) => ({
+    question: String(p.question),
+    answer: S.commandAnswer.answer,
+    sources: [{ key: "WARD-11", title: "Note · 02:14" }, { key: "SUP-142", title: "Incident" }],
+    source: "llm",
+  }),
+} satisfies Record<string, Handler>)
