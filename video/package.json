@@ -1,0 +1,12 @@
+{
+  "name": "safeshift-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "login": "node capture/login.mjs",
+    "capture": "node capture/record.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}
