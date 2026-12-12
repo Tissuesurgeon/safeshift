@@ -41,3 +41,12 @@ No tokens or secrets in this file.
 
 - Uninstalled installation 6fbc4802 and reinstalled the development app (Jira + Confluence): new installation `c041af29-c5b6-48f5-afa1-889a2e8f3b5e`. App storage (setup, patterns, handovers) starts empty. Module URLs are unchanged.
 - `forge uninstall -i <installationId> -e development --non-interactive`, then `forge install -s one-atlas-savx.atlassian.net -p Jira|Confluence -e development --confirm-scopes --non-interactive`.
+
+## Production (12 Dec)
+
+- Pre-flight green (49 tests, typechecks, UI build, `forge lint`); tagged `v1.0-rc1`. No `licensing` block in the manifest.
+- `forge deploy -e production`: version 2.0.0. Installed on one-atlas-savx in Jira + Confluence: installation `b2bec81e-ee5a-4607-867f-a42a2749e62e`.
+  - Global page: https://one-atlas-savx.atlassian.net/jira/apps/bb28fe86-16ae-4d46-bad7-eebcfbb7d8c6/dcc25648-c4dc-4fac-bba6-55ac2c1f8116
+  - Admin page: https://one-atlas-savx.atlassian.net/jira/settings/apps/bb28fe86-16ae-4d46-bad7-eebcfbb7d8c6/dcc25648-c4dc-4fac-bba6-55ac2c1f8116
+- Development is still installed on the same site, so the Apps menu shows "SafeShift" and "SafeShift (development)". Production storage starts empty: run setup + Load sample ward on the production page.
+- Distribution: _pending (Sharing, Jira + Confluence)_. Install link: _pending_.
