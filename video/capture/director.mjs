@@ -21,7 +21,9 @@ const OVERLAY = `
     document.body.appendChild(c)
   }
   window.__ssCursor = {
-    move(x, y) { install(); const c = document.getElementById('ss-cursor'); if (c) c.style.transform = 'translate(' + (x - 4) + 'px,' + (y - 2) + 'px)' },
+    move(x, y, ms = 0) { install(); const c = document.getElementById('ss-cursor'); if (!c) return
+      c.style.transition = ms ? 'transform ' + ms + 'ms cubic-bezier(.65,0,.35,1)' : 'none'
+      c.style.transform = 'translate(' + (x - 4) + 'px,' + (y - 2) + 'px)' },
     ripple(x, y) { install(); const r = document.createElement('div'); r.className = 'ss-ripple'; r.style.left = x + 'px'; r.style.top = y + 'px'; document.body.appendChild(r); setTimeout(() => r.remove(), 700) },
   }
   document.addEventListener('DOMContentLoaded', install)
@@ -48,17 +50,12 @@ export class Director {
     await this.page.evaluate(([f, a]) => window.__ssCursor?.[f](...a), [fn, args]).catch(() => {})
   }
 
-  /** Glide the cursor to a point (top-page coordinates). */
+  /** Glide the cursor to a point (top-page coordinates). The overlay animates in the page (smooth at
+   *  any latency); the real mouse follows in a few steps so hover styles still trigger. */
   async glide(x, y, ms = 650) {
-    const sx = this.x, sy = this.y
-    const steps = Math.max(12, Math.round(ms / 16))
-    for (let i = 1; i <= steps; i++) {
-      const t = ease(i / steps)
-      const cx = sx + (x - sx) * t, cy = sy + (y - sy) * t
-      await this.page.mouse.move(cx, cy)
-      await this.#cursor('move', cx, cy)
-      await wait(ms / steps)
-    }
+    await this.#cursor('move', x, y, ms)
+    await this.page.mouse.move(x, y, { steps: 6 })
+    await wait(ms)
     this.x = x
     this.y = y
   }

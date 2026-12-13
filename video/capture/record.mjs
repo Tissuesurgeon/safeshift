@@ -74,6 +74,21 @@ const SCENES = {
   },
 }
 
+/** Hide Jira's left sidebar (it lists other vendors' apps and the dev build). */
+async function collapseSidebar(page) {
+  const toggle = page.getByRole('button', { name: /collapse sidebar|close sidebar/i }).first()
+  if (await toggle.isVisible().catch(() => false)) await toggle.click()
+  else {
+    await page.mouse.click(5, 300).catch(() => {})
+    await page.keyboard.press('[')
+  }
+  // Drop the tooltip the toggle leaves behind (focus + hover).
+  await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur())
+  await page.mouse.move(960, 600)
+  await page.keyboard.press('Escape')
+  await wait(600)
+}
+
 async function recordScene(name) {
   const tmp = path.join(CLIPS, '.tmp-' + name)
   await fs.rm(tmp, { recursive: true, force: true })
@@ -83,6 +98,7 @@ async function recordScene(name) {
   const d = await Director.attach(page)
   await page.goto(process.env.SS_URL ?? URLS.home, { waitUntil: 'domcontentloaded' })
   const app = await appFrame(page, { marker: 'text=Shift overview' })
+  await collapseSidebar(page)
   await wait(1500) // let charts and fonts settle
   const readyAtMs = Date.now() - t0
   console.log(`▶ ${name} (ready after ${(readyAtMs / 1000).toFixed(1)} s)`)
