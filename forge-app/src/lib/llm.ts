@@ -129,7 +129,15 @@ export async function chatJson<T>(args: {
     const timeout = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), args.timeoutMs ?? 20000));
     const res = await Promise.race([call, timeout]);
     const text = contentText(res.choices?.[0]?.message?.content);
-    const data = args.validate(extractJson(text));
+    let parsed: unknown;
+    try {
+      parsed = extractJson(text);
+    } catch (e) {
+      // A malformed reply is this call's problem, not an outage: fall back here, keep AI on elsewhere.
+      console.warn(`[safeshift] llm ${args.tag} model=${model} ms=${Date.now() - t0} unusable reply: ${e instanceof Error ? e.message.slice(0, 60) : 'parse'}`);
+      return { ok: false, reason: 'invalid' };
+    }
+    const data = args.validate(parsed);
     const ms = Date.now() - t0;
     console.log(
       `[safeshift] llm ${args.tag} model=${model} ms=${ms} in=${res.usage?.input_tokens ?? '?'} out=${res.usage?.output_tokens ?? '?'} valid=${data !== null}`,
