@@ -48,41 +48,66 @@ const SCENES = {
     await d.hover(app.getByText('Reported').first(), { pause: 3000 })
   },
 
-  /** 1:35–2:15 · write handover (agent steps + streaming), publish, open in Confluence. */
+  /** 1:35–2:15 · write handover (agent steps + streaming), publish, "I've read". */
   async handover({ d, app, page }) {
     await d.click(btn(app, 'Write handover'), { pause: 1500 })
     await app.getByText(/Ready to publish|Handover ready/).first().waitFor({ timeout: 180000 })
     await wait(2000)
     await d.scroll(app, 500, { ms: 2500 })
     await wait(1500)
+    await d.scroll(app, -500, { ms: 1500 })
     await d.click(btn(app, 'Publish handover'), { pause: 1000 })
     await app.getByText(/Handover published/).first().waitFor({ timeout: 90000 })
     await wait(2500)
+    // The Confluence page opens in a new tab (not recorded): keep its URL for the "confluence" scene.
     const [conf] = await Promise.all([page.context().waitForEvent('page'), d.click(btn(app, 'Open in Confluence'), { pause: 300 })])
-    await conf.waitForLoadState('domcontentloaded')
-    await conf.bringToFront()
-    await wait(6000)
+    await fs.writeFile(path.join(CLIPS, 'confluence-url.txt'), conf.url())
+    await conf.close()
     await page.bringToFront()
-    await d.click(btn(app, "I've read"), { pause: 3000 })
+    await d.click(btn(app, "I've read"), { pause: 3500 })
   },
 
-  /** 2:15–3:05 · safety lead: KPIs, pattern card, heat grid, approve into handovers. */
-  async lead({ d, app }) {
-    await d.click(app.getByRole('button', { name: 'Safety lead' }).or(app.getByRole('tab', { name: 'Safety lead' })).first(), { pause: 3000 })
-    await d.hover(app.getByText(/falls?/i).first(), { ms: 900, pause: 2500 })
-    await d.click(btn(app, 'Add to handovers'), { pause: 2000 })
-    await d.hover(app.getByText('What nurses will see').first(), { pause: 2500 })
-    await d.click(app.getByRole('dialog').getByRole('button', { name: /Add to handovers/ }), { pause: 3000 })
-    await d.click(app.getByRole('button', { name: 'Nurse' }).or(app.getByRole('tab', { name: 'Nurse' })).first(), { pause: 3500 })
+  /** Confluence handover page (status labels, links back to Jira, "Read by" comment). */
+  async confluence({ d }) {
+    await wait(2500)
+    await d.glide(960, 620, 700)
+    await d.wheel(700, 2600)
+    await wait(2500)
+    await d.wheel(800, 2600)
+    await wait(2500)
+    await d.wheel(2500, 2600)
+    await wait(3500)
   },
+
+
+  /** 2:15–3:05 · safety lead: KPIs, pattern card, heat grid, approve into handovers, alert reaches the nurse. */
+  async lead({ d, app }) {
+    await d.click(app.locator('button:has-text("Safety lead")').first(), { pause: 3000 })
+    await d.hover(app.getByText('Falls', { exact: true }).first(), { ms: 800, pause: 1800 })
+    await d.hover(app.getByText(/night falls rising/i).first(), { ms: 900, pause: 3000 })
+    await app.getByText('Where and when').first().evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+    await wait(1800)
+    await d.hover(app.getByText('Where and when').first(), { pause: 3000 })
+    await app.getByText(/night falls rising/i).first().evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+    await wait(1800)
+    await d.click(app.getByRole('button', { name: /Add to handovers/ }).first(), { pause: 2000 })
+    await d.hover(app.getByText('What nurses will see').first(), { pause: 3000 })
+    await d.click(app.getByRole('dialog').getByRole('button', { name: /Add to handovers/ }), { pause: 3000 })
+    await d.click(app.locator('button:has-text("Nurse")').first(), { pause: 2500 })
+    await d.hover(app.getByText(/SAFETY ALERT/i).first(), { ms: 900, pause: 4000 })
+  },
+
 }
 
-/** Hide Jira's left sidebar (it lists other vendors' apps and the dev build). */
+/** Hide the Jira/Confluence left sidebar (it lists other vendors' apps and the dev build). */
 async function collapseSidebar(page) {
-  const toggle = page.getByRole('button', { name: /collapse sidebar|close sidebar/i }).first()
-  if (await toggle.isVisible().catch(() => false)) await toggle.click()
-  else {
-    await page.mouse.click(5, 300).catch(() => {})
+  // Same nav toggle in Jira and Confluence; its state persists, so only click when it's open.
+  const toggle = page.locator('[data-testid="side-nav-toggle-button"]').first()
+  await toggle.waitFor({ timeout: 15000 }).catch(() => {})
+  if ((await toggle.getAttribute('aria-expanded').catch(() => null)) === 'true') await toggle.click()
+  // Jira: no test id on the toggle, but "[" works there (no notice) — press it only if the sidebar shows.
+  const jiraNav = page.locator('[data-testid="NAV4_jira.sidebar.apps"]').first()
+  if (await jiraNav.isVisible().catch(() => false)) {
     await page.keyboard.press('[')
   }
   // Drop the tooltip the toggle leaves behind (focus + hover).
@@ -92,6 +117,11 @@ async function collapseSidebar(page) {
   await wait(600)
 }
 
+/** Scenes that start somewhere other than the SafeShift page. */
+const START = {
+  confluence: async () => (await fs.readFile(path.join(CLIPS, 'confluence-url.txt'), 'utf8')).trim(),
+}
+
 async function recordScene(name) {
   const tmp = path.join(CLIPS, '.tmp-' + name)
   await fs.rm(tmp, { recursive: true, force: true })
@@ -99,8 +129,10 @@ async function recordScene(name) {
   const page = ctx.pages()[0] ?? (await ctx.newPage())
   const t0 = Date.now()
   const d = await Director.attach(page)
-  await page.goto(process.env.SS_URL ?? URLS.home, { waitUntil: 'domcontentloaded' })
-  const app = await appFrame(page, { marker: 'text=Shift overview' })
+  const start = START[name] ? await START[name]() : process.env.SS_URL ?? URLS.home
+  await page.goto(start, { waitUntil: 'domcontentloaded' })
+  const app = START[name] ? null : await appFrame(page, { marker: 'text=Shift overview' })
+  if (START[name]) await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {})
   await collapseSidebar(page)
   await wait(1500) // let charts and fonts settle
   const readyAtMs = Date.now() - t0

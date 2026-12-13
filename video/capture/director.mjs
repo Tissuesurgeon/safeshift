@@ -89,6 +89,15 @@ export class Director {
     await locator.pressSequentially(text, { delay })
   }
 
+  /** Smooth mouse-wheel scroll under the cursor (works for inner scroll panels too). */
+  async wheel(px, ms = 1500) {
+    const steps = Math.max(10, Math.round(ms / 40))
+    for (let i = 0; i < steps; i++) {
+      await this.page.mouse.wheel(0, px / steps)
+      await wait(ms / steps)
+    }
+  }
+
   /** Smooth-scroll a scroller inside a frame/page (selector or window). */
   async scroll(root, by, { ms = 1400, selector } = {}) {
     await root.evaluate(
