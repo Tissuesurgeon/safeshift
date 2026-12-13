@@ -26,9 +26,12 @@ const SCENES = {
   async notes({ d, app }) {
     await d.click(btn(app, 'Review notes'), { pause: 2500 })
     await d.hover(app.locator('mark').first(), { ms: 900, pause: 3000 })
-    await d.hover(app.getByText(/Flagged by (the SafeShift agent|SafeShift rules)/).first(), { pause: 2000 })
-    await d.click(btn(app, 'Not an incident'), { pause: 1800 })
-    await d.click(app.getByRole('button', { name: /Undo/ }).first(), { pause: 2000 })
+    await d.hover(app.getByText(/\d+% sure/).first(), { pause: 2000 })
+    await d.hover(app.locator('mark').nth(1), { pause: 2000 })
+    await d.hover(app.getByText(/\d+% ready/).first(), { pause: 2000 })
+    // Dismiss the near miss, then undo it (shows the nurse decides; leaves data unchanged).
+    await d.click(app.getByRole('button', { name: 'Not an incident' }).nth(1), { pause: 1800 })
+    await d.click(app.getByRole('button', { name: /Undo/ }).first(), { pause: 2500 })
   },
 
   /** 1:10–1:35 · one-tap report for the Bed 07 fall → Send. */

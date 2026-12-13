@@ -45,7 +45,7 @@ export const useSetupOptions = (enabled = true) =>
 export const useRequestTypes = (serviceDeskId?: string) =>
   useQuery({
     queryKey: qk.requestTypes(serviceDeskId ?? ""),
-    queryFn: () => call<{ id: string; name: string }[]>("setup.requestTypes", { serviceDeskId }),
+    queryFn: () => call<{ id: string; name: string; usable: boolean; reason?: string }[]>("setup.requestTypes", { serviceDeskId }),
     enabled: !!serviceDeskId,
   })
 

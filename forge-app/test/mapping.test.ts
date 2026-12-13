@@ -65,3 +65,21 @@ describe('DTO mapping', () => {
     expect(readiness([open, fine], [])).toBe(50);
   });
 });
+
+import { assessRequestType } from '../src/lib/jsm';
+
+describe('assessRequestType', () => {
+  const f = (fieldId: string, required = false) => ({ fieldId, name: fieldId, required });
+  it('accepts summary + description only', () => {
+    expect(assessRequestType([f('summary', true), f('description', true), f('attachment')]).usable).toBe(true);
+  });
+  it('rejects a type with no fields (JSM returns 400)', () => {
+    expect(assessRequestType([])).toMatchObject({ usable: false, missing: ['summary', 'description'] });
+  });
+  it('rejects a type without description', () => {
+    expect(assessRequestType([f('summary', true)])).toMatchObject({ usable: false, missing: ['description'] });
+  });
+  it('rejects extra required fields', () => {
+    expect(assessRequestType([f('summary', true), f('description', true), f('customfield_1', true)])).toMatchObject({ usable: false, extra: ['customfield_1'] });
+  });
+});

@@ -121,11 +121,16 @@ function ConfigForm({ status, options, onSaved }: {
   const [rtId, setRtId] = useState(c?.jsm?.requestTypeId ?? "")
   const [clock, setClock] = useState<"demo" | "live">(c?.clock.mode ?? "demo")
   const rts = useRequestTypes(jiraMode ? undefined : deskId)
+  const chosenRt = rts.data?.find((r) => r.id === rtId)
+  const rtProblem = rts.data && !rts.data.some((r) => r.usable)
+    ? "No request type in this desk works with SafeShift (it sends only a summary and description). Pick another desk, or log incidents as Jira issues."
+    : chosenRt && !chosenRt.usable ? `SafeShift can't use this request type: ${chosenRt.reason}. Pick another one.` : ""
 
   useEffect(() => {
     if (!rtId && rts.data?.length) {
-      const pick = rts.data.find((r) => /incident|safety|report/i.test(r.name)) ?? rts.data[0]
-      setRtId(pick.id)
+      const usable = rts.data.filter((r) => r.usable)
+      const pick = usable.find((r) => /incident|safety|report/i.test(r.name)) ?? usable[0]
+      if (pick) setRtId(pick.id)
     }
   }, [rts.data, rtId])
 
@@ -205,9 +210,14 @@ function ConfigForm({ status, options, onSaved }: {
             <Select value={rtId} onValueChange={setRtId} disabled={!rts.data}>
               <SelectTrigger className={trigger} aria-label="Request type"><SelectValue placeholder={rts.isPending ? "Loading…" : "Request type"} /></SelectTrigger>
               <SelectContent position="popper">
-                {(rts.data ?? []).map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                {(rts.data ?? []).map((r) => (
+                  <SelectItem key={r.id} value={r.id} disabled={!r.usable}>
+                    {r.name}{!r.usable && <span className="text-muted-foreground"> · can't use: {r.reason}</span>}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
+            {rtProblem && <p className="col-span-2 text-[12.5px] text-destructive">{rtProblem}</p>}
           </div>
         )}
       </div>
@@ -224,7 +234,7 @@ function ConfigForm({ status, options, onSaved }: {
 
       {save.error && <p role="alert" className="rounded-lg border border-crit/30 bg-crit-soft px-3 py-2 text-[13px] text-crit">{errorText(save.error)} <span className="text-text-2">{errorHint(save.error)}</span></p>}
       <div className="flex justify-end">
-        <Button variant="brand" size="lg" onClick={submit} disabled={!projectKey || save.isPending || (!jiraMode && (!deskId || !rtId))}>
+        <Button variant="brand" size="lg" onClick={submit} disabled={!projectKey || save.isPending || (!jiraMode && (!deskId || !rtId || !!rtProblem))}>
           {save.isPending ? <Loader2 className="animate-spin" /> : <Check />} Save setup
         </Button>
       </div>

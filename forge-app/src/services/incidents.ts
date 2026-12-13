@@ -12,7 +12,7 @@ import { requireConfig } from '../lib/config';
 import { AppError, HttpError } from '../lib/errors';
 import { addLabels, createIssue, linkIssues, searchJql, setProperty, type Who } from '../lib/jira';
 import { assertKey, q, wardLabel } from '../lib/jql';
-import { createRequest, requestTypeFields } from '../lib/jsm';
+import { assessRequestType, createRequest, requestTypeFields, requestTypeProblem } from '../lib/jsm';
 import { keys, store } from '../lib/kvs';
 import { chatJson, isObj, str } from '../lib/llm';
 import { fmtShort, localParts } from '../lib/time';
@@ -200,12 +200,14 @@ export function describe(input: IncidentInput, extra: { harm: Harm; ward: string
 
 async function checkJsmFields(config: AppConfig) {
   const jsm = config.jsm!;
-  const cacheKey = keys.cache(`jsmfields:${jsm.serviceDeskId}:${jsm.requestTypeId}`);
-  const cached = await store.get<{ ok: boolean; extra: string[]; at: number }>(cacheKey);
+  const cacheKey = keys.cache(`jsmtype:${jsm.serviceDeskId}:${jsm.requestTypeId}`);
+  const cached = await store.get<{ ok: boolean; problem: string; at: number }>(cacheKey);
   if (cached && Date.now() - cached.at < 6 * 3600 * 1000) return cached;
-  const fields = await requestTypeFields(jsm.serviceDeskId, jsm.requestTypeId, { asApp: true }).catch(() => []);
-  const extra = fields.filter((f) => f.required && !['summary', 'description'].includes(f.fieldId)).map((f) => f.name);
-  const res = { ok: extra.length === 0, extra, at: Date.now() };
+  const fields = await requestTypeFields(jsm.serviceDeskId, jsm.requestTypeId, { asApp: true }).catch(() => null);
+  // Can't read the fields: don't block, let JSM answer.
+  if (!fields) return { ok: true, problem: '', at: Date.now() };
+  const a = assessRequestType(fields);
+  const res = { ok: a.usable, problem: a.usable ? '' : requestTypeProblem(a), at: Date.now() };
   await store.set(cacheKey, res);
   return res;
 }
@@ -283,7 +285,7 @@ async function createLocked(noteKey: string, raw: Partial<IncidentInput>, deps: 
     if (!check.ok) {
       throw new AppError(
         'JSM_FIELDS',
-        `The JSM request type needs extra fields (${check.extra.join(', ')}).`,
+        `SafeShift can't use the JSM request type set in setup: ${check.problem}.`,
         'Pick a simpler request type in SafeShift setup, or switch to "Log incidents as Jira issues".',
       );
     }

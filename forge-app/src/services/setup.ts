@@ -5,7 +5,7 @@ import { DEFAULT_STAFF, DEFAULT_WARDS, getConfig, saveConfig, withDefaults } fro
 import { listSpaces } from '../lib/confluence';
 import { AppError } from '../lib/errors';
 import { getProject, listProjects, myPermissions, myself, serverInfo } from '../lib/jira';
-import { listRequestTypes, listServiceDesks } from '../lib/jsm';
+import { assessRequestType, listRequestTypes, listServiceDesks, requestTypeFields, requestTypeProblem } from '../lib/jsm';
 import { addDays, localParts, zoned } from '../lib/time';
 
 export async function isJiraAdmin(): Promise<boolean> {
@@ -52,7 +52,18 @@ export async function options() {
   };
 }
 
-export const requestTypes = (serviceDeskId: string) => listRequestTypes(serviceDeskId);
+/** Request types of a desk, each marked usable or not (SafeShift sends summary + description only). */
+export async function requestTypes(serviceDeskId: string) {
+  const types = (await listRequestTypes(serviceDeskId)).slice(0, 40);
+  return Promise.all(
+    types.map(async (t) => {
+      const fields = await requestTypeFields(serviceDeskId, t.id).catch(() => null);
+      if (!fields) return { id: t.id, name: t.name, usable: false, reason: "couldn't read its fields" };
+      const a = assessRequestType(fields);
+      return { id: t.id, name: t.name, usable: a.usable, ...(a.usable ? {} : { reason: requestTypeProblem(a) }) };
+    }),
+  );
+}
 
 export function pickTaskType(types: { id: string; name: string; subtask: boolean; hierarchyLevel?: number }[]) {
   const std = types.filter((t) => !t.subtask && (t.hierarchyLevel ?? 0) === 0);
@@ -114,6 +125,15 @@ export async function save(input: SaveInput): Promise<AppConfig> {
     const d = desks.desks.find((x) => x.id === input.serviceDeskId);
     if (!d || !input.requestTypeId) {
       throw new AppError('BAD_INPUT', 'Pick a service desk and request type, or log incidents as Jira issues.');
+    }
+    const fields = await requestTypeFields(d.id, String(input.requestTypeId));
+    const a = assessRequestType(fields);
+    if (!a.usable) {
+      throw new AppError(
+        'BAD_INPUT',
+        `SafeShift can't use that request type: ${requestTypeProblem(a)}.`,
+        'Pick a request type that asks only for a summary and description, or log incidents as Jira issues.',
+      );
     }
     jsm = { serviceDeskId: d.id, requestTypeId: String(input.requestTypeId), projectKey: d.projectKey };
   } else {

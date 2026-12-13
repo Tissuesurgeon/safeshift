@@ -178,7 +178,7 @@ const handlers: Record<string, Handler> = {
     confluence: { connected: true, spaces: [{ id: "1", key: "WARD", name: "Ward handovers" }] },
     jsm: { connected: true, desks: [{ id: "1", projectId: "10002", projectKey: "SUP", projectName: "Patient Safety" }] },
   }),
-  "setup.requestTypes": () => [{ id: "1", name: "Report an incident" }, { id: "2", name: "Get IT help" }],
+  "setup.requestTypes": () => [{ id: "1", name: "Report an incident", usable: true }, { id: "2", name: "Get IT help", usable: false, reason: "it needs extra fields (Urgency)" }],
   "setup.save": () => {
     mockState.configured = true
     return config
