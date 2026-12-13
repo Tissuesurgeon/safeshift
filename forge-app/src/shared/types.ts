@@ -322,6 +322,8 @@ export interface PublishedHandover {
   inApp: boolean;
   title: string;
   publishedAt: string;
+  /** HH:MM in the site timezone (demo clock in demo mode). */
+  publishedAtLabel?: string;
   publishedBy: string;
   publishedByName: string;
   draft: HandoverDraft;

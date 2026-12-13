@@ -3,7 +3,7 @@
  * Without Confluence the handover is kept in SafeShift (in-app page + copy as text).
  */
 import type { AppConfig, HandoverDraft, HandoverSection, PublishedHandover, ReadReceipt, Severity } from '../shared/types';
-import { currentShift } from '../lib/clock';
+import { currentShift, nowFor } from '../lib/clock';
 import { patchConfig, requireConfig, resolveWard } from '../lib/config';
 import { addFooterComment, createPage, findPage, getPage, pageUrl, updatePage } from '../lib/confluence';
 import { AppError, HttpError } from '../lib/errors';
@@ -161,7 +161,9 @@ async function publishLocked(config: AppConfig, draft: HandoverDraft): Promise<P
     url,
     inApp,
     title,
-    publishedAt: new Date().toISOString(),
+    // Demo clock: stamp on the demo timeline (06:18) so times match the story; live: real time.
+    publishedAt: nowFor(config).toISOString(),
+    publishedAtLabel: localParts(nowFor(config), config.timezone).time,
     publishedBy: me.accountId,
     publishedByName: me.name,
     draft,
@@ -197,7 +199,7 @@ export async function ack(input: { ward?: unknown; shiftDate?: unknown }) {
   const k = keys.read(w.ward, w.date, me.accountId);
   const existing = await store.get<{ at: string; name: string }>(k);
   if (existing) return existing;
-  const at = new Date().toISOString();
+  const at = nowFor(config).toISOString();
   const rec = { at, name: me.name, initials: me.initials };
   await store.set(k, rec);
   if (pub.pageId) {

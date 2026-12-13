@@ -39,7 +39,7 @@ export function PublishedScreen() {
       />
     )
   }
-  const at = new Date(pub.publishedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
+  const at = pub.publishedAtLabel ?? new Date(pub.publishedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
   const r = reads.data
   const mine = r?.mine || ack.isSuccess
   const nextHandover = data?.header.shift === "Day shift" ? "07:00 tomorrow" : "19:00 tonight"

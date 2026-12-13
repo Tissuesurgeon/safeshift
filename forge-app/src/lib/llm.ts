@@ -7,7 +7,8 @@
 import { chat, list } from '@forge/llm';
 import { keys, store } from './kvs';
 
-let cachedModel: { id: string; at: number } | null = null;
+/** Cached pick per preference (one shared slot made every call use whichever class was picked first). */
+const cachedModel = new Map<string, { id: string; at: number }>();
 const HEALTH_TTL_MS = 5 * 60 * 1000;
 
 export type LlmResult<T> = { ok: true; data: T; model: string; ms: number } | { ok: false; reason: string };
@@ -19,14 +20,15 @@ function rank(id: string): number {
 }
 
 export async function pickModel(prefer: 'sonnet' | 'haiku' = 'sonnet'): Promise<string | null> {
-  if (cachedModel && Date.now() - cachedModel.at < 10 * 60 * 1000) return cachedModel.id;
+  const hit = cachedModel.get(prefer);
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.id;
   const res = await list();
   const active = (res.models ?? []).filter((m) => m.status === 'active');
   const order = prefer === 'sonnet' ? ['sonnet', 'haiku'] : ['haiku', 'sonnet'];
   for (const cls of order) {
     const ms = active.filter((m) => m.class === cls).sort((a, b) => rank(b.model) - rank(a.model));
     if (ms[0]) {
-      cachedModel = { id: ms[0].model, at: Date.now() };
+      cachedModel.set(prefer, { id: ms[0].model, at: Date.now() });
       return ms[0].model;
     }
   }
@@ -67,6 +69,9 @@ async function markOk() {
     /* ignore */
   }
 }
+
+/** Output ceiling for a call: room for reasoning plus the answer. */
+export const budget = (answerTokens = 1200) => Math.max(4096, answerTokens * 4);
 
 /** Extracts the first balanced JSON object/array from a model reply. */
 export function extractJson(text: string): unknown {
@@ -120,7 +125,9 @@ export async function chatJson<T>(args: {
     }
     const call = chat({
       model,
-      max_completion_tokens: args.maxTokens ?? 1200,
+      // Newer models spend output tokens on reasoning before the visible answer. A ceiling sized for the
+      // answer alone ended in finish=max_tokens with no text, so allow headroom (billing is by tokens used).
+      max_completion_tokens: budget(args.maxTokens),
       messages: [
         { role: 'system', content: args.system },
         { role: 'user', content: args.user },
@@ -134,7 +141,7 @@ export async function chatJson<T>(args: {
       parsed = extractJson(text);
     } catch (e) {
       // A malformed reply is this call's problem, not an outage: fall back here, keep AI on elsewhere.
-      console.warn(`[safeshift] llm ${args.tag} model=${model} ms=${Date.now() - t0} unusable reply: ${e instanceof Error ? e.message.slice(0, 60) : 'parse'}`);
+      console.warn(`[safeshift] llm ${args.tag} model=${model} ms=${Date.now() - t0} unusable reply: ${e instanceof Error ? e.message.slice(0, 60) : 'parse'} out=${res.usage?.output_tokens ?? '?'} max=${budget(args.maxTokens)} finish=${String((res.choices?.[0] as { finish_reason?: unknown } | undefined)?.finish_reason ?? '?')} chars=${text.length}`);
       return { ok: false, reason: 'invalid' };
     }
     const data = args.validate(parsed);

@@ -38,3 +38,30 @@ describe('chatJson health', () => {
     expect(await chatJson(args)).toMatchObject({ ok: true, data: { a: 1 } });
   });
 });
+
+describe('budget', () => {
+  it('leaves room for reasoning', async () => {
+    const { budget } = await import('../src/lib/llm');
+    expect(budget(400)).toBe(4096);
+    expect(budget(1200)).toBe(4800);
+    chat.mockResolvedValueOnce(reply('{"a":1}'));
+    await chatJson({ ...args, maxTokens: 600 });
+    expect(chat.mock.calls.at(-1)?.[0]).toMatchObject({ max_completion_tokens: 4096 });
+  });
+});
+
+describe('pickModel', () => {
+  it('keeps the haiku and sonnet picks apart', async () => {
+    vi.resetModules();
+    vi.doMock('@forge/llm', () => ({
+      chat: vi.fn(),
+      list: async () => ({ models: [
+        { model: 'claude-haiku-5-5', class: 'haiku', status: 'active' },
+        { model: 'claude-sonnet-5-5', class: 'sonnet', status: 'active' },
+      ] }),
+    }));
+    const { pickModel } = await import('../src/lib/llm');
+    expect(await pickModel('haiku')).toBe('claude-haiku-5-5');
+    expect(await pickModel('sonnet')).toBe('claude-sonnet-5-5');
+  });
+});
