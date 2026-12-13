@@ -4,9 +4,21 @@
   "type": "module",
   "scripts": {
     "login": "node capture/login.mjs",
-    "capture": "node capture/record.mjs"
+    "capture": "node capture/record.mjs",
+    "studio": "remotion studio",
+    "typecheck": "tsc -p .",
+    "still": "remotion still SafeShiftDemo",
+    "render": "remotion render SafeShiftDemo out/safeshift-demo.mp4"
   },
   "devDependencies": {
-    "playwright": "^1.66.0"
+    "@remotion/cli": "^4.0.549",
+    "@remotion/media-utils": "^4.0.549",
+    "@remotion/transitions": "^4.0.549",
+    "@types/react": "^19.3.3",
+    "playwright": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549",
+    "typescript": "^7.0.2"
   }
 }
