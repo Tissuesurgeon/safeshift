@@ -1,7 +1,7 @@
 import React from 'react'
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion'
 import { AGENT_GRADIENT, Backdrop, C, GradientText, Mark, MONO, Pill } from './theme'
-import { AUTHOR, FPS, REPO } from './timeline'
+import { FPS, REPO } from './timeline'
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const
 const ease = Easing.out(Easing.cubic)
@@ -77,7 +77,7 @@ export const Intro: React.FC = () => {
           <div style={{ fontSize: 30, color: C.muted, marginTop: 10 }}>A Forge app for Jira, Jira Service Management, Confluence and Rovo</div>
         </Rise>
         <Rise at={16.4}>
-          <div style={{ fontSize: 26, color: C.muted, fontFamily: MONO }}>by {AUTHOR} · Codegeist 2026</div>
+          <div style={{ fontSize: 26, color: C.muted, fontFamily: MONO }}>Codegeist 2026</div>
         </Rise>
       </Center>
     </Backdrop>

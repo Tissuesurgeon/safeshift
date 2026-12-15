@@ -2,6 +2,7 @@ import React from 'react'
 import { AbsoluteFill, Easing, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from 'remotion'
 import { Backdrop, C, Pill } from './theme'
 import { ClipShot, FPS, outputTime, segOut, sourceTime, Zoom } from './timeline'
+import type { BlurBox, BlurTrack } from './blurs'
 
 const FRAME_W = 1600
 const FRAME_H = 900
@@ -77,6 +78,7 @@ export const ClipScene: React.FC<{ shot: ClipShot }> = ({ shot }) => {
               </Sequence>
             )
           })}
+          {shot.blur && <Blurs track={shot.blur} t={src} />}
         </AbsoluteFill>
       </div>
 
@@ -94,5 +96,40 @@ const Caption: React.FC<{ text: string; age: number }> = ({ text, age }) => {
         {text}
       </div>
     </div>
+  )
+}
+
+const rgb = (c: [number, number, number], add = 0) => `rgb(${c.map((v) => Math.min(255, v + add)).join(',')})`
+// Opaque frosted look: a soft, slightly lighter wash over the page colour.
+const frost = (c: [number, number, number]) => `linear-gradient(100deg, ${rgb(c, 16)}, ${rgb(c, 26)} 45%, ${rgb(c, 18)})`
+
+/**
+ * Frosted boxes over names, following the page. Coordinates are source pixels (1920×1080).
+ * The video shows whole frames, so each box covers wherever its name is within ±SLACK s: same size at rest,
+ * a little taller while the page moves.
+ */
+const SLACK = 0.08
+const Blurs: React.FC<{ track: BlurTrack; t: number }> = ({ track, t }) => {
+  const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const
+  const at = (pts: [number, number][], u: number) => interpolate(u, pts.map((p) => p[0]), pts.map((p) => p[1]), clamp)
+  const yAt = (b: BlurBox, u: number) => (b.track ? at(b.track, u) + b.y : b.y - at(track.scroll, u))
+  const pct = (v: number, of: number) => `${(v / of) * 100}%`
+  return (
+    <AbsoluteFill style={{ clipPath: `inset(${pct(track.fixedTop, 1080)} 0 0 0)` }}>
+      {track.boxes.filter((b) => t >= (b.from ?? -Infinity)).map((b, i) => {
+        const ys = [-1, -0.5, 0, 0.5, 1].map((k) => yAt(b, t + k * SLACK))
+        const top = Math.min(...ys)
+        const height = Math.max(...ys) - top + b.h
+        return (
+          <div
+            key={i}
+            style={{
+              position: 'absolute', left: pct(b.x, 1920), top: pct(top, 1080), width: pct(b.w, 1920), height: pct(height, 1080),
+              background: frost(b.bg), borderRadius: 6, boxShadow: '0 0 6px 2px ' + rgb(b.bg, 14),
+            }}
+          />
+        )
+      })}
+    </AbsoluteFill>
   )
 }

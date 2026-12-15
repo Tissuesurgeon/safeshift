@@ -2,3 +2,4 @@ node_modules/
 .profile/
 clips/
 out/
+.tts/
