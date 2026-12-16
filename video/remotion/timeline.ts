@@ -2,6 +2,8 @@
 // Clip times are measured from the clip's "ready" point (clips/<name>.json → readyAtMs),
 // i.e. 0 = the moment the app had finished loading in that take.
 
+import { BlurTrack, CONFLUENCE_BLUR } from './blurs'
+
 export const FPS = 30
 
 export type Segment = { from: number; to: number; rate?: number }
@@ -17,6 +19,7 @@ export type ClipShot = {
   segments: Segment[]
   captions: Caption[]
   zooms?: Zoom[]
+  blur?: BlurTrack // hides personal names that appear in the recording
 }
 
 export type CardShot = { kind: 'intro' | 'agent' | 'mcp' | 'architecture' | 'end'; id: string; seconds: number }
@@ -26,6 +29,25 @@ export type Shot = ClipShot | CardShot
 // fill these in (readyAt = 0 if the take starts clean) and they replace the explainer cards.
 export const ROVO_CLIP: ClipShot | null = null
 export const MCP_CLIP: ClipShot | null = null
+
+// Voiceover, one file per shot (see docs/VIDEO_SCRIPT.md). Put recordings in public/voice/ and list them here,
+// e.g. { intro: 'voice/intro.wav', overview: 'voice/overview.wav' }. Each starts with its shot; a take longer
+// than the shot is cut off, so keep it a little shorter.
+export const VOICE: Partial<Record<string, string>> = {
+  intro: 'voice/intro.wav',
+  overview: 'voice/overview.wav',
+  notes: 'voice/notes.wav',
+  report: 'voice/report.wav',
+  handover: 'voice/handover.wav',
+  confluence: 'voice/confluence.wav',
+  lead: 'voice/lead.wav',
+  agent: 'voice/agent.wav',
+  mcp: 'voice/mcp.wav',
+  architecture: 'voice/architecture.wav',
+  end: 'voice/end.wav',
+}
+/** Each take starts this long into its shot, after the fade. */
+export const VOICE_DELAY = 0.5
 
 export const AUTHOR = 'Richard Frimpong Karikari'
 export const REPO = 'github.com/Tissuesurgeon/safeshift'
@@ -92,8 +114,9 @@ export const SHOTS: Shot[] = [
       { at: 0, text: 'The handover is a Confluence page, written by the SafeShift agent.' },
       { at: 6, text: 'Every patient and task links back to its Jira issue.' },
       { at: 13, text: 'The incident reported this shift is on the page too.' },
-      { at: 17, text: 'And the read receipt is recorded: “Read by Richard F. at 06:18”.' },
+      { at: 17, text: 'The read receipt is recorded, with who read it and when.' },
     ],
+    blur: CONFLUENCE_BLUR,
   },
   {
     kind: 'clip', id: 'lead', file: 'lead.webm', readyAt: 7.256, chapter: '5 · Safety lead',
